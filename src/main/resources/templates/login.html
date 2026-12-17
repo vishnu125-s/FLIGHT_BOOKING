@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Login')}"></head>
+<body class="sky-scene scene-page">
+<th:block th:replace="~{fragments/layout :: skyBackdrop}"></th:block>
+
+<main class="scene-center">
+    <div class="plane-stage" data-plane aria-hidden="true" style="height:175px;">
+        <div class="plane-3d">
+            <div class="plane-wing-far"></div>
+            <div class="plane-tail"></div>
+            <div class="plane-fuselage">
+                <div class="plane-windows"></div>
+                <div class="plane-nose"></div>
+            </div>
+            <div class="plane-wing-main"></div>
+        </div>
+        <div class="plane-shadow"></div>
+    </div>
+
+    <div style="text-align:center; margin-bottom:1.15rem; color:#FFFFFF;">
+        <h1 style="margin:0; font-size:1.75rem; color:#FFFFFF;">Skyline Ops Console</h1>
+        <p style="margin:0.25rem 0 0; font-size:0.94rem; color:#DCE6F7;">
+            Secure flight scheduling, cabin seat maps, and gate check-in.
+        </p>
+    </div>
+
+    <div class="glass-card" data-reveal>
+        <div th:if="${param.error}" class="alert alert-error" role="alert">
+            Wrong username or password. Please check your credentials and try again.
+        </div>
+        <div th:if="${param.logout}" class="alert alert-info" role="status">
+            You have been signed out.
+        </div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="field">
+                <label for="username">Admin Username</label>
+                <input class="input" id="username" name="username" type="text" required autofocus autocomplete="username" placeholder="admin">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="input-group">
+                    <input class="input" id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter password">
+                    <button type="button" class="btn btn-outline btn-sm" data-toggle-pw="password" aria-label="Show or hide password">Show</button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-accent btn-block" style="margin-top:0.45rem;">Sign In</button>
+        </form>
+
+        <hr class="flight-divider" style="border-color:rgba(255,255,255,0.22);">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <a th:href="@{/}" class="btn btn-ghost btn-sm">Home</a>
+            <a th:href="@{/track}" class="btn btn-ghost btn-sm" data-transition>Track PNR</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

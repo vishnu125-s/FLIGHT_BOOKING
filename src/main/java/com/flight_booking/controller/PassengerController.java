@@ -1,0 +1,216 @@
+package com.flight_booking.controller;
+
+import com.flight_booking.model.AppUser;
+import com.flight_booking.model.Booking;
+import com.flight_booking.model.BookingStatus;
+import com.flight_booking.model.BookingView;
+import com.flight_booking.model.CheckInState;
+import com.flight_booking.model.Trip;
+import com.flight_booking.service.BookingRules;
+import com.flight_booking.service.BookingService;
+import com.flight_booking.service.TripService;
+import com.flight_booking.service.UserService;
+import jakarta.validation.Valid;
+import java.security.Principal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/passenger")
+public class PassengerController {
+
+    private final UserService userService;
+    private final TripService tripService;
+    private final BookingService bookingService;
+
+    public PassengerController(UserService userService, TripService tripService, BookingService bookingService) {
+        this.userService = userService;
+        this.tripService = tripService;
+        this.bookingService = bookingService;
+    }
+
+    @GetMapping("/register")
+    public String registerForm(Model model) {
+        if (!model.containsAttribute("registerForm")) {
+            model.addAttribute("registerForm", new RegisterForm());
+        }
+        return "passenger-register";
+    }
+
+    @PostMapping("/register")
+    public String register(
+        @Valid @ModelAttribute("registerForm") RegisterForm form,
+        BindingResult bindingResult,
+        Model model,
+        RedirectAttributes redirectAttributes
+    ) {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("error", "Please correct the highlighted registration fields.");
+            return "passenger-register";
+        }
+        try {
+            userService.registerPassenger(
+                form.getFullName(),
+                form.getPhone(),
+                form.getUsername(),
+                form.getPassword(),
+                form.getConfirmPassword()
+            );
+            redirectAttributes.addFlashAttribute("success", "Account created! Sign in with your new credentials.");
+            return "redirect:/passenger/login";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("error", ex.getMessage());
+            return "passenger-register";
+        }
+    }
+
+    @GetMapping("/home")
+    public String home(Principal principal, Model model) {
+        AppUser user = userService.getByUsername(principal.getName());
+        List<BookingView> bookings = bookingService.listBookingsForUser(user.id());
+        model.addAttribute("activePage", "home");
+        model.addAttribute("bookings", bookings);
+        return "passenger-home";
+    }
+
+    @GetMapping("/flights")
+    public String flights(@RequestParam(name = "q", required = false) String query, Model model) {
+        List<Trip> flights = tripService.listTrips(query);
+        Map<Long, Integer> occupiedMap = new HashMap<>();
+        for (Trip trip : flights) {
+            occupiedMap.put(trip.id(), tripService.occupiedCount(trip.id()));
+        }
+        model.addAttribute("activePage", "flights");
+        model.addAttribute("flights", flights);
+        model.addAttribute("occupiedMap", occupiedMap);
+        model.addAttribute("q", query != null ? query : "");
+        return "passenger-flights";
+    }
+
+    @GetMapping("/book/{tripId}")
+    public String bookForm(@PathVariable long tripId, Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        try {
+            AppUser user = userService.getByUsername(principal.getName());
+            Trip trip = tripService.getTrip(tripId);
+            BookingForm form = new BookingForm();
+            form.setTripId(trip.id());
+            form.setPassenger(user.fullName());
+            form.setPhone(user.phone());
+            form.setSeat(0);
+            populateBookModel(model, trip);
+            model.addAttribute("bookingForm", form);
+            return "passenger-book";
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/passenger/flights";
+        }
+    }
+
+    @PostMapping("/book/{tripId}")
+    public String bookSubmit(
+        @PathVariable long tripId,
+        @Valid @ModelAttribute("bookingForm") BookingForm form,
+        BindingResult bindingResult,
+        Principal principal,
+        Model model,
+        RedirectAttributes redirectAttributes
+    ) {
+        AppUser user = userService.getByUsername(principal.getName());
+        Trip trip = tripService.getTrip(tripId);
+        form.setTripId(tripId);
+        if (form.getSeat() == null) {
+            form.setSeat(0);
+        }
+        if (bindingResult.hasErrors()) {
+            populateBookModel(model, trip);
+            model.addAttribute("error", "Please fix the highlighted booking fields.");
+            return "passenger-book";
+        }
+        try {
+            Booking created = bookingService.createBooking(
+                tripId,
+                form.getPassenger(),
+                form.getPhone(),
+                form.getSeat(),
+                user.id()
+            );
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Booking confirmed! PNR: " + created.reference() + " | Seat: " + BookingRules.seatLabel(created.seat())
+            );
+            return "redirect:/passenger/bookings/" + created.id();
+        } catch (IllegalArgumentException ex) {
+            populateBookModel(model, trip);
+            model.addAttribute("error", ex.getMessage());
+            return "passenger-book";
+        }
+    }
+
+    @GetMapping("/bookings/{id}")
+    public String bookingDetail(@PathVariable long id, Principal principal, Model model) {
+        AppUser user = userService.getByUsername(principal.getName());
+        BookingView booking = bookingService.getBookingViewForUser(id, user.id());
+        CheckInState checkInState = bookingService.checkInStateFor(booking.departAt());
+        model.addAttribute("activePage", "home");
+        model.addAttribute("booking", booking);
+        model.addAttribute("checkInState", checkInState);
+        model.addAttribute("opensHours", bookingService.getCheckInOpensHours());
+        model.addAttribute("closesHours", bookingService.getCheckInClosesHours());
+        return "passenger-booking-detail";
+    }
+
+    @PostMapping("/bookings/{id}/checkin")
+    public String checkIn(@PathVariable long id, Principal principal, RedirectAttributes redirectAttributes) {
+        AppUser user = userService.getByUsername(principal.getName());
+        try {
+            bookingService.checkInForUser(id, user.id());
+            redirectAttributes.addFlashAttribute("success", "Checked in successfully.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/passenger/bookings/" + id;
+    }
+
+    @PostMapping("/bookings/{id}/cancel")
+    public String cancel(@PathVariable long id, Principal principal, RedirectAttributes redirectAttributes) {
+        AppUser user = userService.getByUsername(principal.getName());
+        try {
+            bookingService.cancelBookingForUser(id, user.id());
+            redirectAttributes.addFlashAttribute("success", "Booking cancelled and seat released. (No refund issued.)");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/passenger/bookings/" + id;
+    }
+
+    @GetMapping("/bookings/{id}/boarding-pass")
+    public String boardingPass(@PathVariable long id, Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        AppUser user = userService.getByUsername(principal.getName());
+        BookingView booking = bookingService.getBookingViewForUser(id, user.id());
+        if (booking.status() == BookingStatus.CANCELLED) {
+            redirectAttributes.addFlashAttribute("error", "Boarding record is unavailable for cancelled bookings.");
+            return "redirect:/passenger/bookings/" + id;
+        }
+        model.addAttribute("booking", booking);
+        model.addAttribute("backUrl", "/passenger/bookings/" + id);
+        return "boarding-pass";
+    }
+
+    private void populateBookModel(Model model, Trip trip) {
+        model.addAttribute("activePage", "flights");
+        model.addAttribute("trip", trip);
+        model.addAttribute("seatRows", bookingService.buildSeatRows(trip));
+        model.addAttribute("availableSeats", trip.capacity() - bookingService.occupiedSeatsForTrip(trip.id()).size());
+    }
+}

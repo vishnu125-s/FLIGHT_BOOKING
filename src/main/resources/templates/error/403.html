@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access Denied')}"></head>
+<body class="sky-scene scene-page">
+<th:block th:replace="~{fragments/layout :: skyBackdrop}"></th:block>
+<main class="auth-card" style="text-align:center;">
+    <span class="badge badge-cancelled" style="margin-bottom:0.75rem;">403 Forbidden</span>
+    <h1 style="margin:0 0 0.5rem; font-size:1.55rem;">Access Denied</h1>
+    <p style="margin:0 0 1.35rem; color:#475569;">
+        Your current account does not have permission to open this portal.
+    </p>
+    <div class="toolbar" style="justify-content:center;">
+        <a class="btn btn-primary" th:href="@{/}">Back to Home</a>
+        <a class="btn btn-outline" th:href="@{/track}">Track PNR</a>
+    </div>
+</main>
+</body>
+</html>

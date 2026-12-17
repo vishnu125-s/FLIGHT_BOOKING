@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Book a Flight')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: passengerShell('Available Flights', 'flights', ~{::#page-content})}">
+<div id="page-content">
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Search Flights</h2>
+            <form th:action="@{/passenger/flights}" method="get" class="toolbar">
+                <label for="pax-flight-search" class="sr-only">Search flights</label>
+                <input id="pax-flight-search" class="input" style="width:260px;" type="text" name="q" th:value="${q}" placeholder="Flight name, origin, destination...">
+                <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                <a th:if="${!#strings.isEmpty(q)}" th:href="@{/passenger/flights}" class="btn btn-outline btn-sm">Clear</a>
+            </form>
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(flights)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Flight</th>
+                    <th>Route</th>
+                    <th>Departure</th>
+                    <th>Seats Open</th>
+                    <th>Fare</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${flights}" class="flight-row">
+                    <td><strong th:text="${f.name}">SK-101</strong></td>
+                    <td th:text="${f.origin} + ' -> ' + ${f.destination}">JFK -> LHR</td>
+                    <td th:text="${@fmt.dt(f.departAt)}">18 Dec 2026</td>
+                    <td class="mono" th:text="(${f.capacity} - ${occupiedMap[f.id]}) + ' / ' + ${f.capacity}">36 / 36</td>
+                    <td class="mono" th:text="'$' + ${#numbers.formatDecimal(f.fare, 1, 2)}">$540.00</td>
+                    <td>
+                        <a class="btn btn-accent btn-sm" th:href="@{/passenger/book/{id}(id=${f.id})}">Book Seat</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${#lists.isEmpty(flights)}" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+            <strong>No flights matched your search</strong>
+            <p>Clear your search filter to view all scheduled departures.</p>
+        </div>
+    </section>
+</div>
+</div>
+</body>
+</html>

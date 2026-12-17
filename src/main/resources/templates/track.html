@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Track PNR')}"></head>
+<body class="sky-scene scene-page">
+<th:block th:replace="~{fragments/layout :: skyBackdrop}"></th:block>
+<main class="auth-card track-card" data-reveal>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.45rem;">PNR Status Tracker</h1>
+            <div style="font-size:0.88rem; color:#475569;">Verify booking details, seat assignment, and check-in progress</div>
+        </div>
+        <div class="toolbar">
+            <a class="btn btn-outline btn-sm" th:href="@{/}">Home</a>
+            <a class="btn btn-primary btn-sm" th:href="@{/passenger/login}" data-transition>Passenger Login</a>
+        </div>
+    </div>
+
+    <div th:if="${error}" class="alert alert-error" role="alert">
+        <strong th:text="${error}">No booking found</strong>
+        <div style="font-size:0.84rem; margin-top:0.2rem;">Double-check your 8-character PNR code and the mobile number used at booking.</div>
+    </div>
+
+    <form th:action="@{/track}" th:object="${trackForm}" method="post">
+        <div class="form-grid">
+            <div class="field">
+                <label for="reference">PNR Reference</label>
+                <input class="input mono" id="reference" type="text" th:field="*{reference}" placeholder="e.g. K7M2P9Q4" required>
+                <span class="field-error" th:if="${#fields.hasErrors('reference')}" th:errors="*{reference}"></span>
+            </div>
+            <div class="field">
+                <label for="phone">Mobile Number</label>
+                <input class="input" id="phone" type="text" th:field="*{phone}" placeholder="e.g. 9876543210" required>
+                <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-accent">Track Booking</button>
+    </form>
+
+    <div th:if="${booking != null}" style="margin-top:1.5rem; padding-top:1.25rem; border-top:2px dashed #CBD5E1;">
+        <div class="card-header">
+            <h2 class="card-title" th:text="'PNR ' + ${booking.reference}">PNR</h2>
+            <span th:replace="~{fragments/layout :: statusBadge(${booking.status})}"></span>
+        </div>
+
+        <div th:if="${booking.status.name() != 'CANCELLED'}" class="stepper" aria-label="Journey progress">
+            <div class="step-pill"
+                 th:classappend="${booking.status.name() == 'CONFIRMED'} ? ' is-active' : ' is-done'">
+                1. Confirmed
+            </div>
+            <div class="step-pill"
+                 th:classappend="${booking.status.name() == 'CHECKED_IN'} ? ' is-done'">
+                2. Checked In
+            </div>
+            <div class="step-pill"
+                 th:classappend="${booking.status.name() == 'CHECKED_IN'} ? ' is-active'">
+                3. Boarding
+            </div>
+        </div>
+        <div th:if="${booking.status.name() == 'CANCELLED'}" class="alert alert-error">
+            This booking was cancelled and the seat has been released.
+        </div>
+
+        <div class="summary-row">
+            <span>Passenger</span>
+            <strong th:text="${booking.passenger}">Passenger</strong>
+        </div>
+        <div class="summary-row">
+            <span>Flight</span>
+            <strong th:text="${booking.tripName} + ' (' + ${booking.origin} + ' -> ' + ${booking.destination} + ')'">Flight</strong>
+        </div>
+        <div class="summary-row">
+            <span>Departure</span>
+            <span th:text="${@fmt.dt(booking.departAt)}">Departure</span>
+        </div>
+        <div class="summary-row">
+            <span>Seat</span>
+            <span class="mono" th:text="${booking.seatLabel} + ' (' + ${booking.seatPosition} + ')'">14C</span>
+        </div>
+        <div class="summary-row">
+            <span>Check-in Status</span>
+            <span th:if="${booking.status.name() == 'CHECKED_IN'}" class="badge badge-checked_in"
+                  th:text="'Checked In (' + ${@fmt.dt(booking.checkedInAt)} + ')'">Checked In</span>
+            <span th:if="${booking.status.name() == 'CANCELLED'}" class="badge badge-cancelled">Cancelled</span>
+            <span th:if="${booking.status.name() == 'CONFIRMED'}" class="badge"
+                  th:classappend="'badge-' + ${checkInState.name().toLowerCase()}"
+                  th:text="'Not Checked In - Window ' + ${checkInState.displayName}">Open</span>
+        </div>
+    </div>
+</main>
+</body>
+</html>

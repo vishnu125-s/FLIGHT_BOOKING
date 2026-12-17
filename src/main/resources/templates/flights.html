@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Flights')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Flight Management', 'flights', ~{::#page-content})}">
+<div id="page-content">
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Search Flights</h2>
+            <form th:action="@{/admin/flights}" method="get" class="toolbar">
+                <label for="flight-search" class="sr-only">Search flights</label>
+                <input id="flight-search" class="input" style="width:260px;" type="text" name="q" th:value="${q}" placeholder="Flight name, origin, destination...">
+                <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                <a th:if="${!#strings.isEmpty(q)}" th:href="@{/admin/flights}" class="btn btn-outline btn-sm">Clear</a>
+            </form>
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(flights)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Flight</th>
+                    <th>Route</th>
+                    <th>Departure</th>
+                    <th>Seats Booked</th>
+                    <th>Fare</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${flights}" class="flight-row">
+                    <td><strong th:text="${f.name}">SK-101</strong></td>
+                    <td th:text="${f.origin} + ' -> ' + ${f.destination}">JFK -> LHR</td>
+                    <td th:text="${@fmt.dt(f.departAt)}">18 Dec 2026, 10:00</td>
+                    <td><span class="mono" th:text="${occupiedMap[f.id]} + ' / ' + ${f.capacity}">0 / 36</span></td>
+                    <td class="mono" th:text="'$' + ${#numbers.formatDecimal(f.fare, 1, 2)}">$540.00</td>
+                    <td>
+                        <div class="toolbar">
+                            <a class="btn btn-outline btn-sm" th:href="@{/admin/flights/{id}/edit(id=${f.id})}">Edit</a>
+                            <a class="btn btn-accent btn-sm" th:href="@{/admin/bookings(tripId=${f.id})}">Book</a>
+                            <a class="btn btn-sky btn-sm" th:href="@{/admin/flights/{id}/manifest(id=${f.id})}">Manifest</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:if="${#lists.isEmpty(flights)}" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+            <strong>No flights matched your search</strong>
+            <p>Clear your filter or schedule a new departure below.</p>
+        </div>
+    </section>
+
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Add New Flight</h2>
+        </div>
+        <form th:action="@{/admin/flights}" th:object="${tripForm}" method="post">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="name">Flight Name</label>
+                    <input class="input" id="name" type="text" th:field="*{name}" placeholder="e.g. SK-512 Atlantic">
+                    <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+                </div>
+                <div class="field">
+                    <label for="origin">Origin</label>
+                    <input class="input" id="origin" type="text" th:field="*{origin}" placeholder="e.g. Seattle (SEA)">
+                    <span class="field-error" th:if="${#fields.hasErrors('origin')}" th:errors="*{origin}"></span>
+                </div>
+                <div class="field">
+                    <label for="destination">Destination</label>
+                    <input class="input" id="destination" type="text" th:field="*{destination}" placeholder="e.g. Tokyo (HND)">
+                    <span class="field-error" th:if="${#fields.hasErrors('destination')}" th:errors="*{destination}"></span>
+                </div>
+                <div class="field">
+                    <label for="departAt">Departure Date &amp; Time</label>
+                    <input class="input" id="departAt" type="datetime-local" th:field="*{departAt}">
+                    <span class="field-error" th:if="${#fields.hasErrors('departAt')}" th:errors="*{departAt}"></span>
+                </div>
+                <div class="field">
+                    <label for="capacity">Capacity (Seats)</label>
+                    <input class="input" id="capacity" type="number" min="1" max="300" th:field="*{capacity}">
+                    <span class="field-error" th:if="${#fields.hasErrors('capacity')}" th:errors="*{capacity}"></span>
+                </div>
+                <div class="field">
+                    <label for="fare">Fare ($)</label>
+                    <input class="input" id="fare" type="number" step="0.01" min="1" th:field="*{fare}">
+                    <span class="field-error" th:if="${#fields.hasErrors('fare')}" th:errors="*{fare}"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Flight</button>
+        </form>
+    </section>
+</div>
+</div>
+</body>
+</html>

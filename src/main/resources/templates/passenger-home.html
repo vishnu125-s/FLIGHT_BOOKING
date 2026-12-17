@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Trips')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: passengerShell('My Trips', 'home', ~{::#page-content})}">
+<div id="page-content">
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Your Bookings</h2>
+            <div class="toolbar">
+                <a class="btn btn-accent btn-sm" th:href="@{/passenger/flights}">Book a Flight</a>
+                <a class="btn btn-outline btn-sm" th:href="@{/track}">Track by PNR</a>
+            </div>
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(bookings)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>PNR</th>
+                    <th>Flight</th>
+                    <th>Route</th>
+                    <th>Departure</th>
+                    <th>Seat</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${bookings}" class="flight-row">
+                    <td>
+                        <div class="toolbar">
+                            <a class="mono" th:href="@{/passenger/bookings/{id}(id=${b.id})}" th:text="${b.reference}">AB12CD34</a>
+                            <button type="button" class="btn btn-outline btn-sm" th:attr="data-copy=${b.reference}" aria-label="Copy PNR">Copy</button>
+                        </div>
+                    </td>
+                    <td><strong th:text="${b.tripName}">SK-101</strong></td>
+                    <td th:text="${b.origin} + ' -> ' + ${b.destination}">JFK -> LHR</td>
+                    <td th:text="${@fmt.dt(b.departAt)}">18 Dec 2026</td>
+                    <td class="mono" th:text="${b.seatLabel} + ' (' + ${b.seatPosition} + ')'">1A</td>
+                    <td><span th:replace="~{fragments/layout :: statusBadge(${b.status})}"></span></td>
+                    <td>
+                        <div class="toolbar">
+                            <a class="btn btn-outline btn-sm" th:href="@{/passenger/bookings/{id}(id=${b.id})}">Manage</a>
+                            <a th:if="${b.status.name() != 'CANCELLED'}"
+                               class="btn btn-primary btn-sm"
+                               th:href="@{/passenger/bookings/{id}/boarding-pass(id=${b.id})}">Boarding Pass</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${#lists.isEmpty(bookings)}" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+            <strong>You have no trips booked yet</strong>
+            <p>Browse available departures and pick your seat in seconds.</p>
+            <div style="margin-top:1rem;">
+                <a class="btn btn-accent btn-sm" th:href="@{/passenger/flights}">Browse Flights</a>
+            </div>
+        </div>
+    </section>
+</div>
+</div>
+</body>
+</html>

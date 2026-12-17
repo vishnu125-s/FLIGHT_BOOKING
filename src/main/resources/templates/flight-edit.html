@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Edit Flight')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Edit Flight: ' + ${trip.name}, 'flights', ~{::#page-content})}">
+<div id="page-content">
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title" th:text="'Update ' + ${trip.name}">Update Flight</h2>
+            <a class="btn btn-outline btn-sm" th:href="@{/admin/flights}">Back to Flights</a>
+        </div>
+
+        <form th:action="@{/admin/flights/{id}/edit(id=${trip.id})}" th:object="${tripForm}" method="post">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="name">Flight Name</label>
+                    <input class="input" id="name" type="text" th:field="*{name}">
+                    <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+                </div>
+                <div class="field">
+                    <label for="origin">Origin</label>
+                    <input class="input" id="origin" type="text" th:field="*{origin}">
+                    <span class="field-error" th:if="${#fields.hasErrors('origin')}" th:errors="*{origin}"></span>
+                </div>
+                <div class="field">
+                    <label for="destination">Destination</label>
+                    <input class="input" id="destination" type="text" th:field="*{destination}">
+                    <span class="field-error" th:if="${#fields.hasErrors('destination')}" th:errors="*{destination}"></span>
+                </div>
+                <div class="field">
+                    <label for="departAt">Departure Date &amp; Time</label>
+                    <input class="input" id="departAt" type="datetime-local" th:field="*{departAt}">
+                    <span class="field-error" th:if="${#fields.hasErrors('departAt')}" th:errors="*{departAt}"></span>
+                </div>
+                <div class="field">
+                    <label for="capacity">Capacity (Seats)</label>
+                    <input class="input" id="capacity" type="number" min="1" max="300" th:field="*{capacity}">
+                    <span class="field-error" th:if="${#fields.hasErrors('capacity')}" th:errors="*{capacity}"></span>
+                </div>
+                <div class="field">
+                    <label for="fare">Fare ($)</label>
+                    <input class="input" id="fare" type="number" step="0.01" min="1" th:field="*{fare}">
+                    <span class="field-error" th:if="${#fields.hasErrors('fare')}" th:errors="*{fare}"></span>
+                </div>
+            </div>
+            <div class="toolbar">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a class="btn btn-outline" th:href="@{/admin/flights}">Cancel</a>
+            </div>
+        </form>
+    </section>
+</div>
+</div>
+</body>
+</html>

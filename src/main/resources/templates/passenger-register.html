@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create Passenger Account')}"></head>
+<body class="sky-scene scene-page">
+<th:block th:replace="~{fragments/layout :: skyBackdrop}"></th:block>
+
+<main class="scene-center">
+    <div style="text-align:center; margin-bottom:1rem; color:#FFFFFF;">
+        <h1 style="margin:0; font-size:1.7rem; color:#FFFFFF;">Create Passenger Account</h1>
+        <p style="margin:0.25rem 0 0; font-size:0.92rem; color:#DCE6F7;">
+            Register once to manage bookings and boarding passes.
+        </p>
+    </div>
+
+    <div class="glass-card">
+        <div th:if="${error}" class="alert alert-error" role="alert" th:text="${error}"></div>
+
+        <form th:action="@{/passenger/register}" th:object="${registerForm}" method="post">
+            <div class="field">
+                <label for="fullName">Full Name</label>
+                <input class="input" id="fullName" type="text" th:field="*{fullName}" placeholder="e.g. Maya Lin" required>
+                <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+            </div>
+            <div class="field">
+                <label for="phone">Mobile Number (10 digits)</label>
+                <input class="input" id="phone" type="text" th:field="*{phone}" placeholder="9876543210" required>
+                <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+            </div>
+            <div class="field">
+                <label for="username">Username</label>
+                <input class="input" id="username" type="text" th:field="*{username}" placeholder="mayalin" required>
+                <span class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+            </div>
+            <div class="field">
+                <label for="password">Password (min 8 characters)</label>
+                <input class="input" id="password" type="password" th:field="*{password}" required>
+                <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+            </div>
+            <div class="field">
+                <label for="confirmPassword">Confirm Password</label>
+                <input class="input" id="confirmPassword" type="password" th:field="*{confirmPassword}" required>
+                <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></span>
+            </div>
+            <button type="submit" class="btn btn-accent btn-block">Create Account</button>
+        </form>
+
+        <hr class="flight-divider" style="border-color:rgba(255,255,255,0.22);">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <a th:href="@{/}" class="btn btn-ghost btn-sm">Home</a>
+            <a th:href="@{/passenger/login}" class="btn btn-ghost btn-sm">Already registered? Sign in</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

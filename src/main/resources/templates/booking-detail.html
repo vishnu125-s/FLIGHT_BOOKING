@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Booking ' + ${booking.reference})}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Booking ' + ${booking.reference}, 'bookings', ~{::#page-content})}">
+<div id="page-content">
+    <div class="toolbar" style="margin-bottom:1.25rem;">
+        <a class="btn btn-outline btn-sm" th:href="@{/admin/bookings}">Back to Bookings</a>
+        <a class="btn btn-outline btn-sm" th:href="@{/admin/flights/{id}/manifest(id=${booking.tripId})}">Flight Manifest</a>
+        <a th:if="${booking.status.name() != 'CANCELLED'}"
+           class="btn btn-primary btn-sm"
+           th:href="@{/admin/bookings/{id}/boarding-pass(id=${booking.id})}">Printable Boarding Record</a>
+    </div>
+
+    <div class="grid-2">
+        <section class="card" data-tilt data-reveal>
+            <div class="card-header">
+                <h2 class="card-title">Passenger &amp; Ticket</h2>
+                <span th:replace="~{fragments/layout :: statusBadge(${booking.status})}"></span>
+            </div>
+            <div class="summary-row">
+                <span>PNR Reference</span>
+                <div class="toolbar">
+                    <span class="mono" th:text="${booking.reference}">AB12CD34</span>
+                    <button type="button" class="btn btn-outline btn-sm" th:attr="data-copy=${booking.reference}" aria-label="Copy PNR">Copy</button>
+                </div>
+            </div>
+            <div class="summary-row">
+                <span>Passenger Name</span>
+                <strong th:text="${booking.passenger}">Passenger</strong>
+            </div>
+            <div class="summary-row">
+                <span>Mobile Number</span>
+                <span class="mono" th:text="${booking.phone}">9876543210</span>
+            </div>
+            <div class="summary-row">
+                <span>Assigned Seat</span>
+                <span class="mono" th:text="${booking.seatLabel} + ' (' + ${booking.seatPosition} + ' / #' + ${booking.seat} + ')'">1A</span>
+            </div>
+            <div class="summary-row">
+                <span>Ticket Fare</span>
+                <strong class="mono" th:text="'$' + ${#numbers.formatDecimal(booking.amount, 1, 2)}">$540.00</strong>
+            </div>
+        </section>
+
+        <section class="card" data-tilt data-reveal>
+            <div class="card-header">
+                <h2 class="card-title">Flight &amp; Check-in Window</h2>
+                <span class="badge"
+                      th:classappend="'badge-' + ${checkInState.name().toLowerCase()}"
+                      th:text="'Check-in: ' + ${checkInState.displayName}">Open</span>
+            </div>
+            <div class="summary-row">
+                <span>Flight</span>
+                <strong th:text="${booking.tripName}">SK-101</strong>
+            </div>
+            <div class="summary-row">
+                <span>Route</span>
+                <span th:text="${booking.origin} + ' -> ' + ${booking.destination}">JFK -> LHR</span>
+            </div>
+            <div class="summary-row">
+                <span>Departure</span>
+                <strong th:text="${@fmt.dt(booking.departAt)}">18 Dec 2026</strong>
+            </div>
+            <div class="summary-row">
+                <span>Check-in Policy</span>
+                <span th:text="'Opens ' + ${opensHours} + 'h before, closes ' + ${closesHours} + 'h before departure'">Policy</span>
+            </div>
+
+            <div class="toolbar" style="margin-top:1.25rem;">
+                <form th:if="${booking.status.name() == 'CONFIRMED'}"
+                      th:action="@{/admin/bookings/{id}/checkin(id=${booking.id})}" method="post">
+                    <button type="submit" class="btn btn-success">Check In Passenger</button>
+                </form>
+
+                <form th:if="${booking.status.name() != 'CANCELLED'}"
+                      th:action="@{/admin/bookings/{id}/cancel(id=${booking.id})}" method="post">
+                    <button type="submit" class="btn btn-danger">Cancel Booking (No Refund)</button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Booking History</h2>
+        </div>
+        <div class="summary-row">
+            <span>Booking Confirmed (Seat <strong class="mono" th:text="${booking.seatLabel}">1A</strong> assigned)</span>
+            <span class="mono" th:text="${@fmt.dt(booking.createdAt)}">-</span>
+        </div>
+        <div class="summary-row" th:if="${booking.checkedInAt != null}">
+            <span>Passenger Checked In</span>
+            <span class="mono" th:text="${@fmt.dt(booking.checkedInAt)}">-</span>
+        </div>
+        <div class="summary-row" th:if="${booking.cancelledAt != null}">
+            <span>Booking Cancelled (Seat released, no refund issued)</span>
+            <span class="mono" th:text="${@fmt.dt(booking.cancelledAt)}">-</span>
+        </div>
+    </section>
+</div>
+</div>
+</body>
+</html>

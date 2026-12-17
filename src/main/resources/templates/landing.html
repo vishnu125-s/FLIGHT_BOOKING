@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skyline Ops - Flight Booking &amp; Check-in</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1B3A'/%3E%3Cpath d='M25 16l-8-2.5V7.5a1.5 1.5 0 0 0-3 0v6L6 16v2l8-1.2V22l-2.5 1.8V25l4-1 4 1v-1.2L17 22v-5.2L25 18v-2z' fill='%23F59E0B'/%3E%3C/svg%3E">
+    <link rel="stylesheet" th:href="@{/css/landing.css}">
+    <script th:src="@{/js/landing.js}" defer></script>
+</head>
+<body>
+<div class="landing-stage">
+    <div class="sky-orb sky-orb-1" aria-hidden="true"></div>
+    <div class="sky-orb sky-orb-2" aria-hidden="true"></div>
+
+    <div class="sky-clouds" aria-hidden="true">
+        <div class="cloud-wrap cw-1" data-cloud-depth="14"><img class="cloud-img" th:src="@{/img/cloud-a.svg}" alt=""></div>
+        <div class="cloud-wrap cw-2" data-cloud-depth="22"><img class="cloud-img" th:src="@{/img/cloud-b.svg}" alt=""></div>
+        <div class="cloud-wrap cw-3" data-cloud-depth="10"><img class="cloud-img" th:src="@{/img/cloud-c.svg}" alt=""></div>
+        <div class="cloud-wrap cw-4" data-cloud-depth="18"><img class="cloud-img" th:src="@{/img/cloud-b.svg}" alt=""></div>
+        <div class="cloud-wrap cw-5" data-cloud-depth="12"><img class="cloud-img" th:src="@{/img/cloud-a.svg}" alt=""></div>
+    </div>
+
+    <svg class="arc-layer" viewBox="0 0 1060 150" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 20 120 Q 520 -20 1040 95" fill="none" stroke="rgba(56,189,248,0.42)" stroke-width="2" stroke-dasharray="6 7"/>
+        <g class="arc-plane">
+            <path d="M13 0 L-7 -5 L-3 0 L-7 5 Z" fill="#F59E0B"/>
+        </g>
+    </svg>
+
+    <div class="runway-strip" aria-hidden="true"></div>
+
+    <header class="top-bar">
+        <a th:href="@{/}" class="brand-link">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                </svg>
+            </span>
+            <span>Skyline Ops</span>
+        </a>
+        <div style="display:flex; align-items:center; gap:0.65rem;">
+            <a th:href="@{/track}" class="track-link">Track booking</a>
+            <a th:href="@{${isAdmin} ? '/admin/dashboard' : '/admin/login'}" class="track-link">Admin console</a>
+        </div>
+    </header>
+
+    <main class="center-grid">
+        <div>
+            <span class="eyebrow">Flight Booking &amp; Check-in System</span>
+            <h1 class="headline">Book. Check in. Board.</h1>
+            <p class="subtext">Seat map, PNR tracking and gate check-in - in one console.</p>
+            <a th:href="@{${isPassenger} ? '/passenger/home' : '/passenger/login'}" class="enter-btn">
+                <span>Enter Skyline Ops</span>
+                <svg class="enter-plane" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                </svg>
+            </a>
+        </div>
+
+        <article class="bp-card" data-bp-tilt aria-label="Sample boarding pass">
+            <div class="bp-head">
+                <strong>BOARDING PASS</strong>
+                <span style="font-family:var(--font-mono); color:#FCD34D;">PNR K7M2P9Q4</span>
+            </div>
+            <div class="bp-route">
+                <span class="bp-code">JFK</span>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#12306B" aria-hidden="true">
+                    <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                </svg>
+                <span class="bp-code">LHR</span>
+            </div>
+            <div class="bp-body">
+                <div><div class="bp-lbl">Flight</div><div class="bp-val">SK-101</div></div>
+                <div><div class="bp-lbl">Seat</div><div class="bp-val" style="font-family:var(--font-mono); color:#B45309;">14A Window</div></div>
+                <div><div class="bp-lbl">Status</div><div class="bp-val" style="color:#16A34A;">Checked In</div></div>
+            </div>
+            <div class="bp-perf" aria-hidden="true"></div>
+            <div class="bp-foot">
+                <div class="css-barcode" aria-hidden="true"></div>
+                <span style="font-family:var(--font-mono); font-size:0.8rem; color:#475569;">SK101-14A</span>
+            </div>
+        </article>
+    </main>
+
+    <footer class="bottom-meta">
+        <div class="chips-row">
+            <span class="feat-chip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 13V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7"/><path d="M5 13h14v5H5z"/></svg>
+                Window/Aisle seat map
+            </span>
+            <span class="feat-chip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                Live check-in window
+            </span>
+            <span class="feat-chip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                PNR tracking
+            </span>
+        </div>
+        <div class="stat-line" th:text="${stats != null ? stats.totalFlights + ' scheduled flights · ' + stats.totalBookings + ' bookings' : '4 scheduled flights · Live console'}">
+            4 scheduled flights · Live console
+        </div>
+    </footer>
+</div>
+</body>
+</html>

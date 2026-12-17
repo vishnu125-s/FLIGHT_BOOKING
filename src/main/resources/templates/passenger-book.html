@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Select Seat & Book')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: passengerShell('Book Flight: ' + ${trip.name}, 'flights', ~{::#page-content})}">
+<div id="page-content">
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title" th:text="${trip.name} + ' (' + ${trip.origin} + ' -> ' + ${trip.destination} + ')'">Flight</h2>
+            <a class="btn btn-outline btn-sm" th:href="@{/passenger/flights}">All Flights</a>
+        </div>
+
+        <div class="alert alert-info" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+            <span>Departs <strong th:text="${@fmt.dt(trip.departAt)}">Time</strong></span>
+            <span class="mono" th:text="'Fare: $' + ${#numbers.formatDecimal(trip.fare, 1, 2)} + ' | Open seats: ' + ${availableSeats} + '/' + ${trip.capacity}">Fare</span>
+        </div>
+
+        <form th:action="@{/passenger/book/{tripId}(tripId=${trip.id})}" th:object="${bookingForm}" method="post">
+            <input type="hidden" th:field="*{tripId}">
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="passenger">Passenger Full Name</label>
+                    <input class="input" id="passenger" type="text" th:field="*{passenger}">
+                    <span class="field-error" th:if="${#fields.hasErrors('passenger')}" th:errors="*{passenger}"></span>
+                </div>
+                <div class="field">
+                    <label for="phone">Mobile Number</label>
+                    <input class="input" id="phone" type="text" th:field="*{phone}">
+                    <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Seat Selection (6-Across Cabin: A/F Window, B/E Middle, C/D Aisle)</label>
+                <span class="field-error" th:if="${#fields.hasErrors('seat')}" th:errors="*{seat}"></span>
+
+                <div class="seat-map-wrap">
+                    <div class="seat-legend">
+                        <span class="legend-item"><span class="legend-swatch swatch-free"></span>Available</span>
+                        <span class="legend-item"><span class="legend-swatch swatch-window"></span>Window</span>
+                        <span class="legend-item"><span class="legend-swatch swatch-selected"></span>Selected</span>
+                        <span class="legend-item"><span class="legend-swatch swatch-booked"></span>Booked</span>
+                        <span class="legend-item"><span class="legend-swatch swatch-aisle"></span>Aisle (C/D)</span>
+                    </div>
+
+                    <div id="seat-summary" class="seat-summary-bar" aria-live="polite"
+                         th:text="'Selected: Auto (Lowest Free) - $' + ${#numbers.formatDecimal(trip.fare, 1, 2)}">
+                        Selected: Auto (Lowest Free)
+                    </div>
+
+                    <div class="auto-seat-option">
+                        <input type="radio" id="seat-0" th:field="*{seat}" value="0"
+                               data-label="Auto" data-pos="Lowest Free"
+                               th:attr="data-fare=${#numbers.formatDecimal(trip.fare, 1, 2)}">
+                        <label for="seat-0" class="auto-seat-label">Auto-assign lowest free seat (0)</label>
+                    </div>
+
+                    <div class="cabin-fuselage">
+                        <span class="wing-shape-left" aria-hidden="true">WING</span>
+                        <span class="wing-shape-right" aria-hidden="true">WING</span>
+
+                        <div class="cabin-grid">
+                            <div class="cabin-header">
+                                <span>Row</span><span>A</span><span>B</span><span>C</span><span>AISLE</span><span>D</span><span>E</span><span>F</span><span>Row</span>
+                            </div>
+
+                            <th:block th:each="row, rStat : ${seatRows}">
+                                <div th:if="${rStat.index == 2}" class="exit-row-marker">EXIT ROW</div>
+                                <div class="cabin-row">
+                                    <div class="row-num" th:text="${rStat.index + 1}">1</div>
+
+                                    <div class="seat-cell" th:each="colIdx : ${#numbers.sequence(0, 2)}"
+                                         th:classappend="${colIdx == 0} ? ' seat-window'">
+                                        <th:block th:with="cell=${row[colIdx]}">
+                                            <th:block th:if="${cell != null}">
+                                                <input type="radio"
+                                                       th:id="'seat-' + ${cell.number}"
+                                                       th:field="*{seat}"
+                                                       th:value="${cell.number}"
+                                                       th:disabled="${cell.occupied}"
+                                                       th:attr="data-label=${cell.label},data-pos=${cell.position},data-fare=${#numbers.formatDecimal(trip.fare, 1, 2)}">
+                                                <label th:for="'seat-' + ${cell.number}"
+                                                       class="seat-label"
+                                                       th:title="${cell.occupied ? 'Booked' : cell.label + ' (' + cell.position + ')'}">
+                                                    <svg th:if="${colIdx == 0}" class="seat-win-ico" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                                                        <rect x="2" y="1.5" width="8" height="9" rx="3"/>
+                                                    </svg>
+                                                    <span th:text="${cell.label}">1A</span>
+                                                </label>
+                                            </th:block>
+                                        </th:block>
+                                    </div>
+
+                                    <div class="aisle-corridor" aria-hidden="true">AISLE</div>
+
+                                    <div class="seat-cell" th:each="colIdx : ${#numbers.sequence(3, 5)}"
+                                         th:classappend="${colIdx == 5} ? ' seat-window'">
+                                        <th:block th:with="cell=${row[colIdx]}">
+                                            <th:block th:if="${cell != null}">
+                                                <input type="radio"
+                                                       th:id="'seat-' + ${cell.number}"
+                                                       th:field="*{seat}"
+                                                       th:value="${cell.number}"
+                                                       th:disabled="${cell.occupied}"
+                                                       th:attr="data-label=${cell.label},data-pos=${cell.position},data-fare=${#numbers.formatDecimal(trip.fare, 1, 2)}">
+                                                <label th:for="'seat-' + ${cell.number}"
+                                                       class="seat-label"
+                                                       th:title="${cell.occupied ? 'Booked' : cell.label + ' (' + cell.position + ')'}">
+                                                    <span th:text="${cell.label}">1F</span>
+                                                    <svg th:if="${colIdx == 5}" class="seat-win-ico" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                                                        <rect x="2" y="1.5" width="8" height="9" rx="3"/>
+                                                    </svg>
+                                                </label>
+                                            </th:block>
+                                        </th:block>
+                                    </div>
+
+                                    <div class="row-num" th:text="${rStat.index + 1}">1</div>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-accent">Confirm Booking</button>
+        </form>
+    </section>
+</div>
+</div>
+</body>
+</html>

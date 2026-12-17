@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' - Skyline Ops'">Skyline Ops</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1B3A'/%3E%3Cpath d='M25 16l-8-2.5V7.5a1.5 1.5 0 0 0-3 0v6L6 16v2l8-1.2V22l-2.5 1.8V25l4-1 4 1v-1.2L17 22v-5.2L25 18v-2z' fill='%23F59E0B'/%3E%3C/svg%3E">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/ui.js}" defer></script>
+</head>
+<body>
+<div th:fragment="shell(pageTitle, activePage, content)" class="app-shell">
+    <aside class="sidebar no-print">
+        <div>
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">Skyline Ops <span class="badge" style="background:rgba(245,158,11,0.22); color:#FDE68A; font-size:0.65rem; padding:0.1rem 0.45rem;">ADMIN</span></div>
+                    <div class="brand-sub">Flight &amp; Check-in</div>
+                </div>
+            </div>
+            <nav class="nav-links" aria-label="Admin navigation">
+                <a class="nav-link" th:classappend="${activePage == 'dashboard'} ? ' active'" th:href="@{/admin/dashboard}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                    <span>Dashboard</span>
+                </a>
+                <a class="nav-link" th:classappend="${activePage == 'flights'} ? ' active'" th:href="@{/admin/flights}">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                    <span>Flights</span>
+                </a>
+                <a class="nav-link" th:classappend="${activePage == 'bookings'} ? ' active'" th:href="@{/admin/bookings}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+                    <span>Bookings</span>
+                </a>
+                <a class="nav-link" th:classappend="${activePage == 'manifest'} ? ' active'" th:href="@{/admin/flights/manifest}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+                    <span>Manifest</span>
+                </a>
+                <a class="nav-link" th:href="@{/track}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span>PNR Tracker</span>
+                </a>
+                <a class="nav-link" th:href="@{/}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+                    <span>View site</span>
+                </a>
+            </nav>
+        </div>
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <span class="user-avatar" aria-hidden="true" th:text="${currentUserInitials != null ? currentUserInitials : 'AD'}">AD</span>
+                <div>
+                    <div style="font-size:0.82rem; font-weight:700; color:#fff;"
+                         th:text="'Signed in as ' + (${currentUser != null ? currentUser.fullName : 'Admin'}) + ' (Admin)'">Signed in as Admin</div>
+                </div>
+            </div>
+            <form th:action="@{/admin/logout}" method="post">
+                <button type="submit" class="btn btn-outline btn-sm btn-block">Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <header class="topbar no-print">
+            <h1 th:text="${pageTitle}">Dashboard</h1>
+            <div class="topbar-date" th:text="${#temporals.format(#temporals.createNow(), 'EEE, dd MMM yyyy')}">Thu, 17 Dec 2026</div>
+        </header>
+
+        <div class="toast-stack no-print" aria-live="polite">
+            <div th:if="${success}" class="toast toast-success" role="status">
+                <span class="toast-body">
+                    <svg class="toast-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                        <path d="m5 13 4 4L19 7"/>
+                    </svg>
+                    <span th:text="${success}">Success</span>
+                </span>
+                <button type="button" class="toast-close" aria-label="Dismiss message">&times;</button>
+            </div>
+            <div th:if="${error}" class="toast toast-error" role="alert">
+                <span class="toast-body" th:text="${error}">Error</span>
+                <button type="button" class="toast-close" aria-label="Dismiss error">&times;</button>
+            </div>
+        </div>
+
+        <main class="content">
+            <th:block th:replace="${content}"></th:block>
+        </main>
+    </div>
+
+    <button type="button" class="back-to-top no-print" aria-label="Back to top">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+            <path d="m18 15-6-6-6 6"/>
+        </svg>
+    </button>
+</div>
+
+<div th:fragment="passengerShell(pageTitle, activePage, content)" class="main-area" style="min-height:100vh;">
+    <header class="glass-nav no-print">
+        <div class="nav-inner">
+            <a th:href="@{/passenger/home}" style="display:flex; align-items:center; gap:0.65rem; color:#fff; font-weight:700; text-decoration:none;">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                    </svg>
+                </span>
+                <span>Skyline Ops</span>
+            </a>
+
+            <nav class="nav-menu" aria-label="Passenger navigation">
+                <a th:classappend="${activePage == 'home'} ? ' is-active'" th:href="@{/passenger/home}">My trips</a>
+                <a th:classappend="${activePage == 'flights'} ? ' is-active'" th:href="@{/passenger/flights}">Book a flight</a>
+                <a th:href="@{/track}">Track</a>
+            </nav>
+
+            <div class="toolbar">
+                <div class="user-chip" style="background:rgba(255,255,255,0.12); color:#fff;">
+                    <span class="user-avatar" aria-hidden="true" th:text="${currentUserInitials != null ? currentUserInitials : 'PA'}">PA</span>
+                    <span style="font-size:0.82rem; font-weight:600;"
+                          th:text="'Signed in as ' + (${currentUser != null ? currentUser.fullName : 'Passenger'}) + ' (Passenger)'">Passenger</span>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin:0;">
+                    <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <div class="toast-stack no-print" aria-live="polite">
+        <div th:if="${success}" class="toast toast-success" role="status">
+            <span class="toast-body">
+                <svg class="toast-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <path d="m5 13 4 4L19 7"/>
+                </svg>
+                <span th:text="${success}">Success</span>
+            </span>
+            <button type="button" class="toast-close" aria-label="Dismiss message">&times;</button>
+        </div>
+        <div th:if="${error}" class="toast toast-error" role="alert">
+            <span class="toast-body" th:text="${error}">Error</span>
+            <button type="button" class="toast-close" aria-label="Dismiss error">&times;</button>
+        </div>
+    </div>
+
+    <main class="content">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem;">
+            <h1 style="margin:0; font-size:1.55rem;" th:text="${pageTitle}">My Trips</h1>
+            <span class="topbar-date" th:text="${#temporals.format(#temporals.createNow(), 'EEE, dd MMM yyyy')}">Date</span>
+        </div>
+        <th:block th:replace="${content}"></th:block>
+    </main>
+</div>
+
+<span th:fragment="statusBadge(status)" class="badge" th:classappend="'badge-' + ${status.name().toLowerCase()}">
+    <svg th:if="${status.name() == 'CONFIRMED'}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm.75 3.5v3.69l2.47 1.48-.77 1.28L7.25 9.03V4.5h1.5z"/>
+    </svg>
+    <svg th:if="${status.name() == 'CHECKED_IN'}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm3.28 5.28-4 4a.75.75 0 0 1-1.06 0l-1.75-1.75 1.06-1.06 1.22 1.22 3.47-3.47 1.06 1.06z"/>
+    </svg>
+    <svg th:if="${status.name() == 'CANCELLED'}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm2.78 8.72-1.06 1.06L8 9.06l-1.72 1.72-1.06-1.06L6.94 8 5.22 6.28l1.06-1.06L8 6.94l1.72-1.72 1.06 1.06L9.06 8l1.72 1.72z"/>
+    </svg>
+    <span th:text="${status.displayName}">Status</span>
+</span>
+
+<th:block th:fragment="skyBackdrop">
+    <div class="sky-orb sky-orb-1" aria-hidden="true"></div>
+    <div class="sky-orb sky-orb-2" aria-hidden="true"></div>
+    <div class="sky-clouds" aria-hidden="true">
+        <img class="sky-cloud sky-cloud-1" data-parallax="0.1" th:src="@{/img/cloud-a.svg}" alt="">
+        <img class="sky-cloud sky-cloud-2" data-parallax="0.18" th:src="@{/img/cloud-b.svg}" alt="">
+        <img class="sky-cloud sky-cloud-3" data-parallax="0.08" th:src="@{/img/cloud-c.svg}" alt="">
+        <img class="sky-cloud sky-cloud-4" data-parallax="0.14" th:src="@{/img/cloud-b.svg}" alt="">
+        <img class="sky-cloud sky-cloud-5" data-parallax="0.12" th:src="@{/img/cloud-a.svg}" alt="">
+    </div>
+    <div class="runway-strip" aria-hidden="true"></div>
+</th:block>
+</body>
+</html>
