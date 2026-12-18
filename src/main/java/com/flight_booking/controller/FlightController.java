@@ -184,11 +184,14 @@ public class FlightController {
     private void populateFlightsModel(Model model, String query) {
         List<Trip> flights = tripService.listTrips(query);
         Map<Long, Integer> occupiedMap = new HashMap<>();
+        Map<Long, Boolean> departedMap = new HashMap<>();
         for (Trip trip : flights) {
             occupiedMap.put(trip.id(), tripService.occupiedCount(trip.id()));
+            departedMap.put(trip.id(), tripService.isDeparted(trip));
         }
         model.addAttribute("flights", flights);
         model.addAttribute("occupiedMap", occupiedMap);
+        model.addAttribute("departedMap", departedMap);
         model.addAttribute("q", query != null ? query : "");
     }
 }

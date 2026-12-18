@@ -18,27 +18,33 @@
         <form th:action="@{/passenger/register}" th:object="${registerForm}" method="post">
             <div class="field">
                 <label for="fullName">Full Name</label>
-                <input class="input" id="fullName" type="text" th:field="*{fullName}" placeholder="e.g. Maya Lin" required>
+                <input class="input" id="fullName" type="text" th:field="*{fullName}" autocomplete="name" required>
                 <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
             </div>
             <div class="field">
-                <label for="phone">Mobile Number (10 digits)</label>
-                <input class="input" id="phone" type="text" th:field="*{phone}" placeholder="9876543210" required>
+                <label for="phone">Mobile Number</label>
+                <input class="input" id="phone" type="text" th:field="*{phone}" inputmode="numeric" maxlength="10" autocomplete="tel" required>
                 <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
             </div>
             <div class="field">
                 <label for="username">Username</label>
-                <input class="input" id="username" type="text" th:field="*{username}" placeholder="mayalin" required>
+                <input class="input" id="username" type="text" th:field="*{username}" autocomplete="username" required>
                 <span class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
             </div>
             <div class="field">
-                <label for="password">Password (min 8 characters)</label>
-                <input class="input" id="password" type="password" th:field="*{password}" required>
+                <label for="password">Password</label>
+                <div class="pw-field">
+                    <input class="input" id="password" type="password" th:field="*{password}" autocomplete="new-password" required>
+                    <th:block th:replace="~{fragments/layout :: pwToggle}"></th:block>
+                </div>
                 <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
             </div>
             <div class="field">
                 <label for="confirmPassword">Confirm Password</label>
-                <input class="input" id="confirmPassword" type="password" th:field="*{confirmPassword}" required>
+                <div class="pw-field">
+                    <input class="input" id="confirmPassword" type="password" th:field="*{confirmPassword}" autocomplete="new-password" required>
+                    <th:block th:replace="~{fragments/layout :: pwToggle}"></th:block>
+                </div>
                 <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></span>
             </div>
             <button type="submit" class="btn btn-accent btn-block">Create Account</button>

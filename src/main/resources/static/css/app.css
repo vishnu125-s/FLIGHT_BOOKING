@@ -506,6 +506,31 @@ tbody tr:hover td { background: rgba(56, 189, 248, 0.09); }
 
 .input-group { display: flex; gap: 0.45rem; align-items: stretch; }
 .input-group .input { flex: 1; }
+input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none; }
+
+.pw-field { position: relative; display: flex; align-items: center; }
+.pw-field .input { padding-right: 2.6rem; }
+.pw-toggle {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    cursor: pointer;
+}
+.pw-toggle:hover { color: var(--night); background: rgba(11, 27, 58, 0.08); }
+.pw-toggle svg { width: 18px; height: 18px; }
+.pw-toggle .ico-eye-off { display: none; }
+.pw-toggle[aria-pressed="true"] .ico-eye { display: none; }
+.pw-toggle[aria-pressed="true"] .ico-eye-off { display: block; }
 .field-error { color: var(--bad); font-size: 0.82rem; font-weight: 500; }
 .toolbar { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; }
 

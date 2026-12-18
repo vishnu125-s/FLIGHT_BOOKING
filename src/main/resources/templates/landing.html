@@ -98,7 +98,7 @@
                 PNR tracking
             </span>
         </div>
-        <div class="stat-line" th:text="${stats != null ? stats.totalFlights + ' scheduled flights · ' + stats.totalBookings + ' bookings' : '4 scheduled flights · Live console'}">
+        <div class="stat-line" th:text="${stats != null ? stats.upcomingFlights + ' scheduled flights · ' + stats.totalBookings + ' bookings' : '4 scheduled flights · Live console'}">
             4 scheduled flights · Live console
         </div>
     </footer>

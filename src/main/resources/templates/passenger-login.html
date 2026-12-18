@@ -37,13 +37,13 @@
         <form th:action="@{/passenger/login}" method="post">
             <div class="field">
                 <label for="username">Username</label>
-                <input class="input" id="username" name="username" type="text" required autofocus autocomplete="username" placeholder="passenger">
+                <input class="input" id="username" name="username" type="text" required autofocus autocomplete="username" placeholder="Enter username">
             </div>
             <div class="field">
                 <label for="password">Password</label>
-                <div class="input-group">
+                <div class="pw-field">
                     <input class="input" id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter password">
-                    <button type="button" class="btn btn-outline btn-sm" data-toggle-pw="password" aria-label="Show or hide password">Show</button>
+                    <th:block th:replace="~{fragments/layout :: pwToggle}"></th:block>
                 </div>
             </div>
             <button type="submit" class="btn btn-accent btn-block" style="margin-top:0.45rem;">Sign In</button>
@@ -53,7 +53,7 @@
 
         <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
             <a th:href="@{/passenger/register}" class="btn btn-ghost btn-sm">Create an account</a>
-            <a th:href="@{/admin/login}" class="btn btn-ghost btn-sm">Admin? Sign in here</a>
+            <a th:href="@{/admin/login}" class="btn btn-ghost btn-sm">Admin portal</a>
         </div>
     </div>
 </main>

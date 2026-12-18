@@ -14,6 +14,10 @@ public record Trip(
     int capacity,
     BigDecimal fare
 ) {
+    public boolean isDeparted(Instant now) {
+        return departAt == null || !departAt.isAfter(now);
+    }
+
     public static final RowMapper<Trip> ROW_MAPPER = (rs, rowNum) -> {
         OffsetDateTime odt = rs.getObject("depart_at", OffsetDateTime.class);
         return new Trip(

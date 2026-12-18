@@ -42,6 +42,33 @@ public class TripRepository {
         );
     }
 
+    public List<Trip> findUpcoming(String query, Instant now) {
+        OffsetDateTime nowOdt = OffsetDateTime.ofInstant(now, ZoneOffset.UTC);
+        if (query == null || query.isBlank()) {
+            return jdbcTemplate.query(
+                """
+                SELECT id, name, origin, destination, depart_at, capacity, fare
+                FROM trips
+                WHERE depart_at > ?
+                ORDER BY depart_at ASC, id ASC
+                """,
+                Trip.ROW_MAPPER,
+                nowOdt
+            );
+        }
+        String pattern = "%" + query.trim().toLowerCase() + "%";
+        return jdbcTemplate.query(
+            """
+            SELECT id, name, origin, destination, depart_at, capacity, fare
+            FROM trips
+            WHERE depart_at > ? AND (LOWER(name) LIKE ? OR LOWER(origin) LIKE ? OR LOWER(destination) LIKE ?)
+            ORDER BY depart_at ASC, id ASC
+            """,
+            Trip.ROW_MAPPER,
+            nowOdt, pattern, pattern, pattern
+        );
+    }
+
     public Optional<Trip> findById(long id) {
         List<Trip> results = jdbcTemplate.query(
             "SELECT id, name, origin, destination, depart_at, capacity, fare FROM trips WHERE id = ?",

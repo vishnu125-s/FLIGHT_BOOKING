@@ -4,15 +4,9 @@
 <body class="sky-scene scene-page">
 <th:block th:replace="~{fragments/layout :: skyBackdrop}"></th:block>
 <main class="auth-card track-card" data-reveal>
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem;">
-        <div>
-            <h1 style="margin:0; font-size:1.45rem;">PNR Status Tracker</h1>
-            <div style="font-size:0.88rem; color:#475569;">Verify booking details, seat assignment, and check-in progress</div>
-        </div>
-        <div class="toolbar">
-            <a class="btn btn-outline btn-sm" th:href="@{/}">Home</a>
-            <a class="btn btn-primary btn-sm" th:href="@{/passenger/login}" data-transition>Passenger Login</a>
-        </div>
+    <div style="margin-bottom:1.25rem;">
+        <h1 style="margin:0; font-size:1.45rem;">PNR Status Tracker</h1>
+        <div style="font-size:0.88rem; color:#475569;">Verify booking details, seat assignment, and check-in progress</div>
     </div>
 
     <div th:if="${error}" class="alert alert-error" role="alert">

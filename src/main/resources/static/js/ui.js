@@ -68,7 +68,14 @@
   const clouds = document.querySelectorAll('[data-parallax]');
   const onScroll = () => {
     const y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
-    if (bar) bar.style.width = `${max > 0 ? Math.min(100, (y / max) * 100) : 0}%`;
+    if (bar) {
+      if (max > 16) {
+        bar.style.display = 'block';
+        bar.style.width = `${Math.min(100, (y / max) * 100)}%`;
+      } else {
+        bar.style.display = 'none';
+      }
+    }
     if (nav) nav.classList.toggle('is-scrolled', y > 24);
     if (topBtn) topBtn.classList.toggle('is-visible', y > 600);
     if (!reduced) clouds.forEach(c => c.style.setProperty('--parY', `${(y * parseFloat(c.dataset.parallax)).toFixed(1)}px`));
@@ -130,12 +137,21 @@
     setTimeout(hide, 4500);
   };
   document.querySelectorAll('.toast').forEach(bindToast);
-  document.querySelectorAll('[data-toggle-pw]').forEach(btn => btn.addEventListener('click', () => {
-    const inp = document.getElementById(btn.dataset.togglePw);
-    if (!inp) return;
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-    btn.textContent = inp.type === 'password' ? 'Show' : 'Hide';
-  }));
+  // Password reveal (shared .pw-field / .pw-toggle)
+  const initPasswordToggles = () => {
+    document.querySelectorAll('.pw-field').forEach(wrap => {
+      const inp = wrap.querySelector('input');
+      const btn = wrap.querySelector('.pw-toggle');
+      if (!inp || !btn) return;
+      btn.addEventListener('click', () => {
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    });
+  };
+  initPasswordToggles();
   document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(btn.dataset.copy); } catch {}
     const orig = btn.textContent; btn.textContent = '✓';

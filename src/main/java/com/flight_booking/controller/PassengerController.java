@@ -86,7 +86,7 @@ public class PassengerController {
 
     @GetMapping("/flights")
     public String flights(@RequestParam(name = "q", required = false) String query, Model model) {
-        List<Trip> flights = tripService.listTrips(query);
+        List<Trip> flights = tripService.listUpcomingTrips(query);
         Map<Long, Integer> occupiedMap = new HashMap<>();
         for (Trip trip : flights) {
             occupiedMap.put(trip.id(), tripService.occupiedCount(trip.id()));
@@ -103,6 +103,10 @@ public class PassengerController {
         try {
             AppUser user = userService.getByUsername(principal.getName());
             Trip trip = tripService.getTrip(tripId);
+            if (tripService.isDeparted(trip)) {
+                redirectAttributes.addFlashAttribute("error", "Booking is closed because this flight has already departed.");
+                return "redirect:/passenger/flights";
+            }
             BookingForm form = new BookingForm();
             form.setTripId(trip.id());
             form.setPassenger(user.fullName());

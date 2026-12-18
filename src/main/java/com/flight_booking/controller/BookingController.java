@@ -40,7 +40,7 @@ public class BookingController {
         @RequestParam(name = "tripId", required = false) Long tripId,
         Model model
     ) {
-        List<Trip> flights = tripService.listTrips(null);
+        List<Trip> flights = tripService.listUpcomingTrips(null);
         Trip selectedTrip = resolveSelectedTrip(flights, tripId);
         BookingForm form = new BookingForm();
         if (selectedTrip != null) {
@@ -61,7 +61,7 @@ public class BookingController {
         Model model,
         RedirectAttributes redirectAttributes
     ) {
-        List<Trip> flights = tripService.listTrips(null);
+        List<Trip> flights = tripService.listUpcomingTrips(null);
         Trip selectedTrip = resolveSelectedTrip(flights, form.getTripId());
         if (form.getSeat() == null) {
             form.setSeat(0);

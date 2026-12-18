@@ -24,9 +24,7 @@ public class DashboardController {
 
     @GetMapping("/admin/dashboard")
     public String dashboard(Model model) {
-        Instant now = Instant.now(clock);
-        Trip nextFlight = tripService.listTrips(null).stream()
-            .filter(t -> t.departAt().isAfter(now))
+        Trip nextFlight = tripService.listUpcomingTrips(null).stream()
             .findFirst()
             .orElse(null);
 

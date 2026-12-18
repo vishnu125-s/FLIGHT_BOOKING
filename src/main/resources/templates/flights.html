@@ -29,7 +29,10 @@
                 </thead>
                 <tbody>
                 <tr th:each="f : ${flights}" class="flight-row">
-                    <td><strong th:text="${f.name}">SK-101</strong></td>
+                    <td>
+                        <strong th:text="${f.name}">SK-101</strong>
+                        <span th:if="${departedMap[f.id]}" class="badge badge-closed" style="margin-left:0.4rem;">Departed</span>
+                    </td>
                     <td th:text="${f.origin} + ' -> ' + ${f.destination}">JFK -> LHR</td>
                     <td th:text="${@fmt.dt(f.departAt)}">18 Dec 2026, 10:00</td>
                     <td><span class="mono" th:text="${occupiedMap[f.id]} + ' / ' + ${f.capacity}">0 / 36</span></td>
@@ -37,7 +40,8 @@
                     <td>
                         <div class="toolbar">
                             <a class="btn btn-outline btn-sm" th:href="@{/admin/flights/{id}/edit(id=${f.id})}">Edit</a>
-                            <a class="btn btn-accent btn-sm" th:href="@{/admin/bookings(tripId=${f.id})}">Book</a>
+                            <a th:if="${!departedMap[f.id]}" class="btn btn-accent btn-sm" th:href="@{/admin/bookings(tripId=${f.id})}">Book</a>
+                            <button th:if="${departedMap[f.id]}" type="button" class="btn btn-outline btn-sm" disabled>Book</button>
                             <a class="btn btn-sky btn-sm" th:href="@{/admin/flights/{id}/manifest(id=${f.id})}">Manifest</a>
                         </div>
                     </td>

@@ -27,6 +27,14 @@ public class TripService {
         return tripRepository.findAll(query);
     }
 
+    public List<Trip> listUpcomingTrips(String query) {
+        return tripRepository.findUpcoming(query, Instant.now(clock));
+    }
+
+    public boolean isDeparted(Trip trip) {
+        return trip.isDeparted(Instant.now(clock));
+    }
+
     public Trip getTrip(long id) {
         return tripRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Flight not found."));

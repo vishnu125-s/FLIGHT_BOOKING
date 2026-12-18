@@ -1,22 +1,28 @@
 package com.flight_booking;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.flight_booking.config.DemoFlightSeedRunner;
 import com.flight_booking.model.AppUser;
 import com.flight_booking.model.Booking;
 import com.flight_booking.model.BookingStatus;
 import com.flight_booking.repository.BookingRepository;
+import com.flight_booking.repository.TripRepository;
 import com.flight_booking.service.BookingService;
 import com.flight_booking.service.TripService;
 import com.flight_booking.service.UserService;
@@ -46,6 +52,12 @@ class WebSecurityAndMvcTest {
 
     @Autowired
     private BookingRepository bookingRepository;
+
+    @Autowired
+    private TripRepository tripRepository;
+
+    @Autowired
+    private DemoFlightSeedRunner demoFlightSeedRunner;
 
     @Autowired
     private UserService userService;
@@ -298,6 +310,93 @@ class WebSecurityAndMvcTest {
 
         assertEquals(1, countOccurrences(html, "Add New Flight"));
         assertEquals(1, countOccurrences(html, "Search Flights"));
+    }
+
+    @Test
+    void departedFlightsExcludedFromPassengerAndMarkedInAdminAndRejectedOnBook() throws Exception {
+        long pastId = tripRepository.create(
+            "SK-PAST-" + System.nanoTime(),
+            "ORD",
+            "MIA",
+            Instant.now(clock).minus(2, ChronoUnit.HOURS),
+            12,
+            new BigDecimal("190.00")
+        );
+        long futureId = tripService.createTrip(
+            "SK-FUT-" + System.nanoTime(),
+            "ORD",
+            "LAX",
+            Instant.now(clock).plus(10, ChronoUnit.HOURS),
+            12,
+            new BigDecimal("290.00")
+        );
+        String pastName = tripService.getTrip(pastId).name();
+        String futureName = tripService.getTrip(futureId).name();
+
+        String paxHtml = mockMvc.perform(get("/passenger/flights").with(user("passenger").roles("PASSENGER")))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        assertFalse(paxHtml.contains(pastName));
+        assertTrue(paxHtml.contains(futureName));
+
+        mockMvc.perform(get("/passenger/book/" + pastId).with(user("passenger").roles("PASSENGER")))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/passenger/flights"))
+            .andExpect(flash().attributeExists("error"));
+
+        mockMvc.perform(post("/passenger/book/" + pastId)
+                .with(user("passenger").roles("PASSENGER"))
+                .with(csrf())
+                .param("tripId", String.valueOf(pastId))
+                .param("passenger", "Demo Passenger")
+                .param("phone", "9876543210")
+                .param("seat", "1"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("already departed")));
+
+        mockMvc.perform(get("/admin/flights").with(user("admin").roles("ADMIN")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(pastName)))
+            .andExpect(content().string(containsString("Departed")))
+            .andExpect(content().string(containsString("disabled>Book</button>")));
+    }
+
+    @Test
+    void demoSeedTopUpIsIdempotent() {
+        long before = tripRepository.countTotal();
+        demoFlightSeedRunner.run(null);
+        demoFlightSeedRunner.run(null);
+        long after = tripRepository.countTotal();
+        assertEquals(before, after);
+    }
+
+    @Test
+    void loginRegisterAndTrackPagesMatchUiRequirements() throws Exception {
+        String paxLogin = mockMvc.perform(get("/passenger/login"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Admin portal")))
+            .andExpect(content().string(not(containsString("Admin? Sign in here"))))
+            .andReturn().getResponse().getContentAsString();
+        assertEquals(1, countOccurrences(paxLogin, "class=\"pw-toggle\""));
+
+        String adminLogin = mockMvc.perform(get("/admin/login"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Passenger portal")))
+            .andReturn().getResponse().getContentAsString();
+        assertEquals(1, countOccurrences(adminLogin, "class=\"pw-toggle\""));
+
+        String regHtml = mockMvc.perform(get("/passenger/register"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("(10 digits)"))))
+            .andExpect(content().string(not(containsString("(min 8 characters)"))))
+            .andExpect(content().string(not(containsString("Maya Lin"))))
+            .andReturn().getResponse().getContentAsString();
+        assertEquals(2, countOccurrences(regHtml, "class=\"pw-toggle\""));
+
+        mockMvc.perform(get("/track"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString(">Home<"))))
+            .andExpect(content().string(not(containsString("Passenger Login"))));
     }
 
     private int countOccurrences(String text, String token) {
