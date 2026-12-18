@@ -117,6 +117,7 @@
             <nav class="nav-menu" aria-label="Passenger navigation">
                 <a th:classappend="${activePage == 'home'} ? ' is-active'" th:href="@{/passenger/home}">My trips</a>
                 <a th:classappend="${activePage == 'flights'} ? ' is-active'" th:href="@{/passenger/flights}">Book a flight</a>
+                <a th:classappend="${activePage == 'waitlist'} ? ' is-active'" th:href="@{/passenger/waitlist}">Waitlist</a>
                 <a th:classappend="${activePage == 'notifications'} ? ' is-active'" th:href="@{/passenger/notifications}">Alerts</a>
                 <a th:href="@{/track}">Track</a>
             </nav>

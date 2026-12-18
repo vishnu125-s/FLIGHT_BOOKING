@@ -6,6 +6,7 @@ import com.flight_booking.repository.BoardingPassRepository;
 import com.flight_booking.repository.BookingLockRepository;
 import com.flight_booking.repository.BookingRepository;
 import com.flight_booking.repository.TripRepository;
+import com.flight_booking.repository.WaitlistRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -20,6 +21,7 @@ public class TripService {
     private final BookingRepository bookingRepository;
     private final BookingLockRepository lockRepository;
     private final BoardingPassRepository boardingPassRepository;
+    private final WaitlistRepository waitlistRepository;
     private final NotificationService notificationService;
     private final Clock clock;
 
@@ -28,6 +30,7 @@ public class TripService {
         BookingRepository bookingRepository,
         BookingLockRepository lockRepository,
         BoardingPassRepository boardingPassRepository,
+        WaitlistRepository waitlistRepository,
         NotificationService notificationService,
         Clock clock
     ) {
@@ -35,6 +38,7 @@ public class TripService {
         this.bookingRepository = bookingRepository;
         this.lockRepository = lockRepository;
         this.boardingPassRepository = boardingPassRepository;
+        this.waitlistRepository = waitlistRepository;
         this.notificationService = notificationService;
         this.clock = clock;
     }
@@ -121,6 +125,7 @@ public class TripService {
         tripRepository.updateStatus(id, newStatus, targetRevised, trimmedNote, now);
         if (newStatus == TripStatus.CANCELLED) {
             boardingPassRepository.voidByTripId(id);
+            waitlistRepository.cancelAllActiveForTrip(id, now);
         }
         Trip updated = getTrip(id);
         return notificationService.notifyFlightStatusChange(updated, oldEffective, now);

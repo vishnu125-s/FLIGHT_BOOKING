@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Waiting List')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: passengerShell('My Waiting List', 'waitlist', ~{::#page-content})}">
+<div id="page-content">
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Waiting List Entries</h2>
+            <a class="btn btn-outline btn-sm" th:href="@{/passenger/flights}">Browse Flights</a>
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(entries)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Flight</th>
+                    <th>Route</th>
+                    <th>Departure</th>
+                    <th>Position</th>
+                    <th>Status</th>
+                    <th>Offer Countdown</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="w : ${entries}" class="flight-row">
+                    <td><strong th:text="${w.tripName}">SK-006</strong></td>
+                    <td th:text="${w.origin} + ' -> ' + ${w.destination}">BOS -> JFK</td>
+                    <td th:text="${@fmt.dt(w.effectiveDepartAt)}">18 Dec</td>
+                    <td class="mono" th:text="${w.position != null ? '#' + w.position : '-'}">#1</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${w.status.name() == 'OFFERED' ? 'badge-delayed' : (w.status.name() == 'ACCEPTED' ? 'badge-checked_in' : (w.status.name() == 'WAITING' ? 'badge-confirmed' : 'badge-closed'))}"
+                              th:text="${w.status.displayName}">Waiting</span>
+                    </td>
+                    <td>
+                        <span th:if="${w.status.name() == 'OFFERED' and w.offerExpiresAt != null}"
+                              class="mono"
+                              th:attr="data-depart=${w.offerExpiresAt}">--m --s</span>
+                        <span th:if="${w.status.name() != 'OFFERED'}" style="color:#64748B;">-</span>
+                    </td>
+                    <td>
+                        <div class="toolbar">
+                            <a th:if="${w.status.name() == 'OFFERED'}"
+                               class="btn btn-success btn-sm"
+                               th:href="@{/passenger/waitlist/{id}/accept(id=${w.id})}">Accept &amp; Pick Seat</a>
+                            <form th:if="${w.status.name() == 'OFFERED'}"
+                                  th:action="@{/passenger/waitlist/{id}/decline(id=${w.id})}" method="post" style="margin:0;">
+                                <button type="submit" class="btn btn-danger btn-sm">Decline</button>
+                            </form>
+                            <form th:if="${w.status.name() == 'WAITING'}"
+                                  th:action="@{/passenger/waitlist/{id}/leave(id=${w.id})}" method="post" style="margin:0;">
+                                <button type="submit" class="btn btn-outline btn-sm">Leave</button>
+                            </form>
+                            <a th:if="${w.status.name() == 'ACCEPTED' and w.bookingId != null}"
+                               class="btn btn-primary btn-sm"
+                               th:href="@{/passenger/bookings/{id}(id=${w.bookingId})}">View Booking</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${#lists.isEmpty(entries)}" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+            <strong>No waiting list entries</strong>
+            <p>When a flight is full, you can join its waiting list from Book a flight.</p>
+        </div>
+    </section>
+</div>
+</div>
+</body>
+</html>

@@ -11,11 +11,15 @@
         </div>
 
         <div class="alert alert-info" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
-            <span>Departs <strong th:text="${@fmt.dt(trip.departAt)}">Time</strong></span>
-            <span class="mono" th:text="'Fare: $' + ${#numbers.formatDecimal(trip.fare, 1, 2)} + ' | Open seats: ' + ${availableSeats} + '/' + ${trip.capacity}">Fare</span>
+            <span>Departs <strong th:text="${@fmt.dt(trip.effectiveDeparture())}">Time</strong></span>
+            <span class="mono">
+                <span th:text="'Fare: $' + ${#numbers.formatDecimal(trip.fare, 1, 2)} + ' | Open seats: ' + ${availableSeats} + '/' + ${trip.capacity}">Fare</span>
+                <span th:if="${heldByWaitlist != null and heldByWaitlist > 0}"
+                      th:text="' (' + ${heldByWaitlist} + ' on hold for waiting list)'"></span>
+            </span>
         </div>
 
-        <form th:action="@{/passenger/book/{tripId}(tripId=${trip.id})}" th:object="${bookingForm}" method="post">
+        <form th:action="@{${formAction != null ? formAction : '/passenger/book/' + trip.id}}" th:object="${bookingForm}" method="post">
             <input type="hidden" th:field="*{tripId}">
 
             <div class="form-grid">

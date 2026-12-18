@@ -91,6 +91,41 @@
             <p>Assign seats using "Add Booking on This Flight" above.</p>
         </div>
     </section>
+
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Waiting List</h2>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(waitlistRows)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Position</th>
+                    <th>Passenger</th>
+                    <th>Mobile</th>
+                    <th>Status</th>
+                    <th>Offer Expires</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="w : ${waitlistRows}" class="flight-row">
+                    <td class="mono" th:text="${w.position != null ? '#' + w.position : '-'}">#1</td>
+                    <td><strong th:text="${w.passengerName}">Name</strong></td>
+                    <td class="mono" th:text="${w.phone}">9876543210</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${w.status.name() == 'OFFERED' ? 'badge-delayed' : (w.status.name() == 'ACCEPTED' ? 'badge-checked_in' : (w.status.name() == 'WAITING' ? 'badge-confirmed' : 'badge-closed'))}"
+                              th:text="${w.status.displayName}">Waiting</span>
+                    </td>
+                    <td class="mono" th:text="${w.offerExpiresAt != null ? @fmt.dt(w.offerExpiresAt) : '-'}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p th:if="${#lists.isEmpty(waitlistRows)}" style="color:#64748B; margin:0;">
+            No waiting list entries for this flight.
+        </p>
+    </section>
 </div>
 </div>
 </body>

@@ -8,6 +8,7 @@ import com.flight_booking.model.BookingStatus;
 import com.flight_booking.model.BookingView;
 import com.flight_booking.model.CheckInState;
 import com.flight_booking.model.Trip;
+import com.flight_booking.model.WaitlistEntry;
 import com.flight_booking.service.BoardingPassService;
 import com.flight_booking.service.BookingRules;
 import com.flight_booking.service.BookingService;
@@ -15,6 +16,7 @@ import com.flight_booking.service.NotificationService;
 import com.flight_booking.service.ResourceNotFoundException;
 import com.flight_booking.service.TripService;
 import com.flight_booking.service.UserService;
+import com.flight_booking.service.WaitlistService;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.HashMap;
@@ -43,19 +45,22 @@ public class PassengerController {
     private final BookingService bookingService;
     private final NotificationService notificationService;
     private final BoardingPassService boardingPassService;
+    private final WaitlistService waitlistService;
 
     public PassengerController(
         UserService userService,
         TripService tripService,
         BookingService bookingService,
         NotificationService notificationService,
-        BoardingPassService boardingPassService
+        BoardingPassService boardingPassService,
+        WaitlistService waitlistService
     ) {
         this.userService = userService;
         this.tripService = tripService;
         this.bookingService = bookingService;
         this.notificationService = notificationService;
         this.boardingPassService = boardingPassService;
+        this.waitlistService = waitlistService;
     }
 
     @GetMapping("/register")
@@ -104,14 +109,15 @@ public class PassengerController {
 
     @GetMapping("/flights")
     public String flights(@RequestParam(name = "q", required = false) String query, Model model) {
+        waitlistService.expireOverdueOffers();
         List<Trip> flights = tripService.listUpcomingTrips(query);
-        Map<Long, Integer> occupiedMap = new HashMap<>();
+        Map<Long, Integer> availableMap = new HashMap<>();
         for (Trip trip : flights) {
-            occupiedMap.put(trip.id(), tripService.occupiedCount(trip.id()));
+            availableMap.put(trip.id(), bookingService.availableSeats(trip));
         }
         model.addAttribute("activePage", "flights");
         model.addAttribute("flights", flights);
-        model.addAttribute("occupiedMap", occupiedMap);
+        model.addAttribute("availableMap", availableMap);
         model.addAttribute("q", query != null ? query : "");
         return "passenger-flights";
     }
@@ -279,9 +285,120 @@ public class PassengerController {
     }
 
     private void populateBookModel(Model model, Trip trip) {
+        populateBookModel(model, trip, "/passenger/book/" + trip.id());
+    }
+
+    private void populateBookModel(Model model, Trip trip, String formAction) {
         model.addAttribute("activePage", "flights");
         model.addAttribute("trip", trip);
+        model.addAttribute("formAction", formAction);
         model.addAttribute("seatRows", bookingService.buildSeatRows(trip));
-        model.addAttribute("availableSeats", trip.capacity() - bookingService.occupiedSeatsForTrip(trip.id()).size());
+        model.addAttribute("availableSeats", bookingService.availableSeats(trip));
+        model.addAttribute("heldByWaitlist", bookingService.heldByWaitlist(trip.id()));
+    }
+
+    @GetMapping("/waitlist")
+    public String waitlist(Principal principal, Model model) {
+        AppUser user = userService.getByUsername(principal.getName());
+        model.addAttribute("activePage", "waitlist");
+        model.addAttribute("entries", waitlistService.listForUser(user.id()));
+        return "passenger-waitlist";
+    }
+
+    @PostMapping("/waitlist/join/{tripId}")
+    public String joinWaitlist(@PathVariable long tripId, Principal principal, RedirectAttributes redirectAttributes) {
+        AppUser user = userService.getByUsername(principal.getName());
+        try {
+            waitlistService.join(tripId, user);
+            redirectAttributes.addFlashAttribute("success", "Added to the waiting list.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/passenger/waitlist";
+    }
+
+    @GetMapping("/waitlist/{id}/accept")
+    public String acceptOfferForm(@PathVariable long id, Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        AppUser user = userService.getByUsername(principal.getName());
+        try {
+            WaitlistEntry offer = waitlistService.getOfferForUser(id, user.id());
+            Trip trip = tripService.getTrip(offer.tripId());
+            BookingForm form = new BookingForm();
+            form.setTripId(trip.id());
+            form.setPassenger(offer.passengerName());
+            form.setPhone(offer.phone());
+            form.setSeat(0);
+            populateBookModel(model, trip, "/passenger/waitlist/" + id + "/accept");
+            model.addAttribute("bookingForm", form);
+            return "passenger-book";
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/passenger/waitlist";
+        }
+    }
+
+    @PostMapping("/waitlist/{id}/accept")
+    public String acceptOfferSubmit(
+        @PathVariable long id,
+        @Valid @ModelAttribute("bookingForm") BookingForm form,
+        BindingResult bindingResult,
+        Principal principal,
+        Model model,
+        RedirectAttributes redirectAttributes
+    ) {
+        AppUser user = userService.getByUsername(principal.getName());
+        WaitlistEntry offer = waitlistService.getOfferForUser(id, user.id());
+        Trip trip = tripService.getTrip(offer.tripId());
+        form.setTripId(trip.id());
+        if (form.getSeat() == null) {
+            form.setSeat(0);
+        }
+        if (bindingResult.hasErrors()) {
+            populateBookModel(model, trip, "/passenger/waitlist/" + id + "/accept");
+            model.addAttribute("error", "Please fix the highlighted booking fields.");
+            return "passenger-book";
+        }
+        try {
+            Booking created = bookingService.acceptWaitlistOffer(
+                id,
+                user.id(),
+                form.getPassenger(),
+                form.getPhone(),
+                form.getSeat()
+            );
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Waitlist offer confirmed! PNR: " + created.reference() + " | Seat: " + BookingRules.seatLabel(created.seat())
+            );
+            return "redirect:/passenger/bookings/" + created.id();
+        } catch (IllegalArgumentException ex) {
+            populateBookModel(model, trip, "/passenger/waitlist/" + id + "/accept");
+            model.addAttribute("error", ex.getMessage());
+            return "passenger-book";
+        }
+    }
+
+    @PostMapping("/waitlist/{id}/decline")
+    public String declineOffer(@PathVariable long id, Principal principal, RedirectAttributes redirectAttributes) {
+        AppUser user = userService.getByUsername(principal.getName());
+        try {
+            waitlistService.decline(id, user.id());
+            redirectAttributes.addFlashAttribute("success", "Offer declined. Next passenger in line has been notified.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/passenger/waitlist";
+    }
+
+    @PostMapping("/waitlist/{id}/leave")
+    public String leaveWaitlist(@PathVariable long id, Principal principal, RedirectAttributes redirectAttributes) {
+        AppUser user = userService.getByUsername(principal.getName());
+        try {
+            waitlistService.leave(id, user.id());
+            redirectAttributes.addFlashAttribute("success", "Removed from the waiting list.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/passenger/waitlist";
     }
 }

@@ -29,13 +29,22 @@
                 </thead>
                 <tbody>
                 <tr th:each="f : ${flights}" class="flight-row">
-                    <td><strong th:text="${f.name}">SK-101</strong></td>
+                    <td>
+                        <strong th:text="${f.name}">SK-101</strong>
+                        <span th:if="${f.delayed}" class="badge badge-delayed" style="margin-left:0.4rem;">Delayed</span>
+                    </td>
                     <td th:text="${f.origin} + ' -> ' + ${f.destination}">JFK -> LHR</td>
-                    <td th:text="${@fmt.dt(f.departAt)}">18 Dec 2026</td>
-                    <td class="mono" th:text="(${f.capacity} - ${occupiedMap[f.id]}) + ' / ' + ${f.capacity}">36 / 36</td>
+                    <td>
+                        <span th:if="${f.delayed}" class="time-strike" th:text="${@fmt.dt(f.departAt)}">Old</span>
+                        <span th:text="${@fmt.dt(f.effectiveDeparture())}">18 Dec 2026</span>
+                    </td>
+                    <td class="mono" th:text="${availableMap[f.id]} + ' / ' + ${f.capacity}">36 / 36</td>
                     <td class="mono" th:text="'$' + ${#numbers.formatDecimal(f.fare, 1, 2)}">$540.00</td>
                     <td>
-                        <a class="btn btn-accent btn-sm" th:href="@{/passenger/book/{id}(id=${f.id})}">Book Seat</a>
+                        <a th:if="${availableMap[f.id] > 0}" class="btn btn-accent btn-sm" th:href="@{/passenger/book/{id}(id=${f.id})}">Book Seat</a>
+                        <form th:if="${availableMap[f.id] == 0}" th:action="@{/passenger/waitlist/join/{id}(id=${f.id})}" method="post" style="margin:0;">
+                            <button type="submit" class="btn btn-outline btn-sm">Join waiting list</button>
+                        </form>
                     </td>
                 </tr>
                 </tbody>

@@ -179,10 +179,12 @@ public class BookingController {
         model.addAttribute("selectedTrip", selectedTrip);
         if (selectedTrip != null) {
             model.addAttribute("seatRows", bookingService.buildSeatRows(selectedTrip));
-            model.addAttribute("availableSeats", selectedTrip.capacity() - bookingService.occupiedSeatsForTrip(selectedTrip.id()).size());
+            model.addAttribute("availableSeats", bookingService.availableSeats(selectedTrip));
+            model.addAttribute("heldByWaitlist", bookingService.heldByWaitlist(selectedTrip.id()));
         } else {
             model.addAttribute("seatRows", List.of());
             model.addAttribute("availableSeats", 0);
+            model.addAttribute("heldByWaitlist", 0);
         }
         model.addAttribute("bookings", bookingService.listBookings(query, status));
         model.addAttribute("statuses", BookingStatus.values());

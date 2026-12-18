@@ -5,13 +5,17 @@ import com.flight_booking.model.BookingStatus;
 import com.flight_booking.model.BookingView;
 import com.flight_booking.model.CheckInState;
 import com.flight_booking.model.DashboardStats;
+import com.flight_booking.model.NotificationType;
 import com.flight_booking.model.SeatCell;
 import com.flight_booking.model.Trip;
 import com.flight_booking.model.TripStatus;
+import com.flight_booking.model.WaitlistEntry;
+import com.flight_booking.model.WaitlistStatus;
 import com.flight_booking.repository.BoardingPassRepository;
 import com.flight_booking.repository.BookingLockRepository;
 import com.flight_booking.repository.BookingRepository;
 import com.flight_booking.repository.TripRepository;
+import com.flight_booking.repository.WaitlistRepository;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
@@ -33,6 +37,9 @@ public class BookingService {
     private final TripRepository tripRepository;
     private final BoardingPassRepository boardingPassRepository;
     private final BoardingPassService boardingPassService;
+    private final WaitlistRepository waitlistRepository;
+    private final WaitlistEngine waitlistEngine;
+    private final NotificationService notificationService;
     private final Clock clock;
     private final SecureRandom secureRandom;
     private final int checkInOpensHours;
@@ -44,6 +51,9 @@ public class BookingService {
         TripRepository tripRepository,
         BoardingPassRepository boardingPassRepository,
         BoardingPassService boardingPassService,
+        WaitlistRepository waitlistRepository,
+        WaitlistEngine waitlistEngine,
+        NotificationService notificationService,
         Clock clock,
         SecureRandom secureRandom,
         @Value("${app.checkin.opens-hours:48}") int checkInOpensHours,
@@ -54,6 +64,9 @@ public class BookingService {
         this.tripRepository = tripRepository;
         this.boardingPassRepository = boardingPassRepository;
         this.boardingPassService = boardingPassService;
+        this.waitlistRepository = waitlistRepository;
+        this.waitlistEngine = waitlistEngine;
+        this.notificationService = notificationService;
         this.clock = clock;
         this.secureRandom = secureRandom;
         this.checkInOpensHours = checkInOpensHours;
@@ -119,6 +132,14 @@ public class BookingService {
         return new HashSet<>(bookingRepository.findOccupiedSeats(tripId));
     }
 
+    public int availableSeats(Trip trip) {
+        return waitlistEngine.availableSeats(trip);
+    }
+
+    public int heldByWaitlist(long tripId) {
+        return waitlistRepository.countOfferedForTrip(tripId);
+    }
+
     public List<List<SeatCell>> buildSeatRows(Trip trip) {
         Set<Integer> occupied = occupiedSeatsForTrip(trip.id());
         int rows = (trip.capacity() + 5) / 6;
@@ -162,30 +183,76 @@ public class BookingService {
 
     @Transactional
     public Booking createBooking(long tripId, String passenger, String phone, Integer requestedSeat, Long userId) {
+        lockRepository.acquireLock();
+        Instant now = Instant.now(clock);
+        waitlistEngine.expireOverdueOffersInternal(now);
+
+        Trip trip = tripRepository.findById(tripId)
+            .orElseThrow(() -> new IllegalArgumentException("Selected flight was not found."));
+        if (waitlistEngine.availableSeats(trip) <= 0) {
+            throw new IllegalArgumentException("Flight full - join the waiting list");
+        }
+        return createBookingLocked(trip, passenger, phone, requestedSeat, userId, now);
+    }
+
+    @Transactional
+    public Booking acceptWaitlistOffer(long waitlistId, long userId, String passenger, String phone, Integer requestedSeat) {
+        lockRepository.acquireLock();
+        Instant now = Instant.now(clock);
+        waitlistEngine.expireOverdueOffersInternal(now);
+
+        WaitlistEntry entry = waitlistRepository.findByIdAndUserId(waitlistId, userId)
+            .orElseThrow(() -> new ResourceNotFoundException("Waiting list offer not found."));
+        if (entry.status() != WaitlistStatus.OFFERED) {
+            throw new IllegalArgumentException("This waiting list offer is no longer active.");
+        }
+
+        Trip trip = tripRepository.findById(entry.tripId())
+            .orElseThrow(() -> new IllegalArgumentException("Selected flight was not found."));
+        String finalPassenger = (passenger != null && !passenger.isBlank()) ? passenger : entry.passengerName();
+        String finalPhone = (phone != null && !phone.isBlank()) ? phone : entry.phone();
+
+        Booking created = createBookingLocked(trip, finalPassenger, finalPhone, requestedSeat, userId, now);
+        waitlistRepository.markResolved(waitlistId, WaitlistStatus.ACCEPTED, created.id(), now);
+        notificationService.notifyWaitlist(
+            userId,
+            created.id(),
+            trip.id(),
+            NotificationType.WAITLIST_CONFIRMED,
+            "Waitlist Confirmed - " + trip.name(),
+            "Your seat " + BookingRules.seatLabel(created.seat()) + " on " + trip.name()
+                + " is confirmed (PNR " + created.reference() + ").",
+            "WL_CONF:" + waitlistId
+        );
+        return created;
+    }
+
+    private Booking createBookingLocked(
+        Trip trip,
+        String passenger,
+        String phone,
+        Integer requestedSeat,
+        Long userId,
+        Instant now
+    ) {
         if (passenger == null || passenger.isBlank()) {
             throw new IllegalArgumentException("Passenger name is required.");
         }
         if (phone == null || phone.isBlank()) {
             throw new IllegalArgumentException("Mobile number is required.");
         }
-
-        lockRepository.acquireLock();
-
-        Trip trip = tripRepository.findById(tripId)
-            .orElseThrow(() -> new IllegalArgumentException("Selected flight was not found."));
         if (trip.status() == TripStatus.CANCELLED) {
             throw new IllegalArgumentException("This flight has been cancelled and is not accepting bookings.");
         }
-        Instant now = Instant.now(clock);
         BookingRules.validateBookingOpen(trip.effectiveDeparture(), now);
 
-        Set<Integer> occupied = new HashSet<>(bookingRepository.findOccupiedSeats(tripId));
+        Set<Integer> occupied = new HashSet<>(bookingRepository.findOccupiedSeats(trip.id()));
         int seat = resolveSeat(trip, occupied, requestedSeat);
 
         String reference = nextUniqueReference();
         try {
             long bookingId = bookingRepository.insertBooking(
-                tripId,
+                trip.id(),
                 passenger.trim(),
                 phone.trim(),
                 seat,
@@ -194,7 +261,7 @@ public class BookingService {
                 now,
                 userId
             );
-            bookingRepository.insertOccupancy(tripId, seat, bookingId);
+            bookingRepository.insertOccupancy(trip.id(), seat, bookingId);
             return bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new IllegalStateException("Inserted booking missing."));
         } catch (DataIntegrityViolationException ex) {
@@ -259,6 +326,7 @@ public class BookingService {
         bookingRepository.markCancelled(booking.id(), now);
         bookingRepository.deleteOccupancyByBookingId(booking.id());
         boardingPassRepository.voidByBookingId(booking.id());
+        waitlistEngine.promoteNextInternal(trip, now);
     }
 
     private int resolveSeat(Trip trip, Set<Integer> occupied, Integer requestedSeat) {

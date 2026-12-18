@@ -24,7 +24,8 @@ public class DemoFlightSeedRunner implements ApplicationRunner {
         new SeedFlight("SK-101 Morning Express", "New York (JFK)", "London (LHR)", 6, 36, new BigDecimal("540.00")),
         new SeedFlight("SK-204 Coastal Link", "San Francisco (SFO)", "Chicago (ORD)", 20, 30, new BigDecimal("320.00")),
         new SeedFlight("SK-318 Horizon", "Boston (BOS)", "Miami (MIA)", 36, 24, new BigDecimal("245.00")),
-        new SeedFlight("SK-450 Transatlantic", "Washington (IAD)", "Paris (CDG)", 72, 42, new BigDecimal("610.00"))
+        new SeedFlight("SK-450 Transatlantic", "Washington (IAD)", "Paris (CDG)", 72, 42, new BigDecimal("610.00")),
+        new SeedFlight("SK-006 Demo Mini", "Boston (BOS)", "New York (JFK)", 12, 6, new BigDecimal("140.00"))
     );
 
     private final TripRepository tripRepository;
@@ -39,22 +40,33 @@ public class DemoFlightSeedRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         Instant now = Instant.now(clock);
         List<Trip> upcoming = tripRepository.findUpcoming(null, now);
-        if (upcoming.size() >= 4) {
-            return;
-        }
         Set<String> existingUpcomingNames = upcoming.stream()
             .map(Trip::name)
             .collect(Collectors.toSet());
 
-        for (SeedFlight seed : DEMO_FLIGHTS) {
-            if (!existingUpcomingNames.contains(seed.name())) {
+        if (upcoming.size() < 4) {
+            for (SeedFlight seed : DEMO_FLIGHTS) {
+                if (!existingUpcomingNames.contains(seed.name())) {
+                    tripRepository.create(
+                        seed.name(),
+                        seed.origin(),
+                        seed.destination(),
+                        now.plus(seed.hoursFromNow(), ChronoUnit.HOURS),
+                        seed.capacity(),
+                        seed.fare()
+                    );
+                }
+            }
+        } else {
+            SeedFlight mini = DEMO_FLIGHTS.getLast();
+            if (!existingUpcomingNames.contains(mini.name())) {
                 tripRepository.create(
-                    seed.name(),
-                    seed.origin(),
-                    seed.destination(),
-                    now.plus(seed.hoursFromNow(), ChronoUnit.HOURS),
-                    seed.capacity(),
-                    seed.fare()
+                    mini.name(),
+                    mini.origin(),
+                    mini.destination(),
+                    now.plus(mini.hoursFromNow(), ChronoUnit.HOURS),
+                    mini.capacity(),
+                    mini.fare()
                 );
             }
         }

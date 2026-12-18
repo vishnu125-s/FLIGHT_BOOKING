@@ -6,6 +6,7 @@ import com.flight_booking.model.Trip;
 import com.flight_booking.model.TripStatus;
 import com.flight_booking.service.BookingService;
 import com.flight_booking.service.TripService;
+import com.flight_booking.service.WaitlistService;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -29,10 +30,12 @@ public class FlightController {
 
     private final TripService tripService;
     private final BookingService bookingService;
+    private final WaitlistService waitlistService;
 
-    public FlightController(TripService tripService, BookingService bookingService) {
+    public FlightController(TripService tripService, BookingService bookingService, WaitlistService waitlistService) {
         this.tripService = tripService;
         this.bookingService = bookingService;
+        this.waitlistService = waitlistService;
     }
 
     @GetMapping
@@ -246,6 +249,7 @@ public class FlightController {
             model.addAttribute("manifestRows", rows);
             model.addAttribute("checkedInCount", checkedInCount);
             model.addAttribute("activeCount", activeCount);
+            model.addAttribute("waitlistRows", waitlistService.listForTrip(id));
             return "manifest";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());

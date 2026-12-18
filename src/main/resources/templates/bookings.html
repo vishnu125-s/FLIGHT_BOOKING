@@ -37,7 +37,11 @@
                     <span th:text="${selectedTrip.origin} + ' -> ' + ${selectedTrip.destination}">Route</span>
                     | Departs <strong th:text="${@fmt.dt(selectedTrip.departAt)}">Time</strong>
                 </span>
-                <span class="mono" th:text="'Fare: $' + ${#numbers.formatDecimal(selectedTrip.fare, 1, 2)} + ' | Open seats: ' + ${availableSeats} + '/' + ${selectedTrip.capacity}">Fare</span>
+                <span class="mono">
+                    <span th:text="'Fare: $' + ${#numbers.formatDecimal(selectedTrip.fare, 1, 2)} + ' | Open seats: ' + ${availableSeats} + '/' + ${selectedTrip.capacity}">Fare</span>
+                    <span th:if="${heldByWaitlist != null and heldByWaitlist > 0}"
+                          th:text="' (' + ${heldByWaitlist} + ' on hold for waiting list)'"></span>
+                </span>
             </div>
 
             <div class="form-grid">
