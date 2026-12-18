@@ -245,6 +245,12 @@ class WebSecurityAndMvcTest {
             .andExpect(content().string(containsString(b.reference())))
             .andExpect(content().string(containsString("1C")));
 
+        mockMvc.perform(get("/admin/bookings").with(user("admin").roles("ADMIN")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("All Bookings")))
+            .andExpect(content().string(containsString(b.reference())))
+            .andExpect(content().string(not(containsString("Create Booking"))));
+
         mockMvc.perform(post("/admin/bookings")
                 .with(user("admin").roles("ADMIN"))
                 .with(csrf())
@@ -252,8 +258,7 @@ class WebSecurityAndMvcTest {
                 .param("passenger", "Katherine Johnson")
                 .param("phone", "9090909090")
                 .param("seat", "6"))
-            .andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrlPattern("/admin/bookings/*"));
+            .andExpect(status().isMethodNotAllowed());
     }
 
     @Test
