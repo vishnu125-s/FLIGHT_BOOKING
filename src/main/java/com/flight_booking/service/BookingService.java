@@ -7,6 +7,7 @@ import com.flight_booking.model.CheckInState;
 import com.flight_booking.model.DashboardStats;
 import com.flight_booking.model.SeatCell;
 import com.flight_booking.model.Trip;
+import com.flight_booking.model.TripStatus;
 import com.flight_booking.repository.BookingLockRepository;
 import com.flight_booking.repository.BookingRepository;
 import com.flight_booking.repository.TripRepository;
@@ -165,8 +166,11 @@ public class BookingService {
 
         Trip trip = tripRepository.findById(tripId)
             .orElseThrow(() -> new IllegalArgumentException("Selected flight was not found."));
+        if (trip.status() == TripStatus.CANCELLED) {
+            throw new IllegalArgumentException("This flight has been cancelled and is not accepting bookings.");
+        }
         Instant now = Instant.now(clock);
-        BookingRules.validateBookingOpen(trip.departAt(), now);
+        BookingRules.validateBookingOpen(trip.effectiveDeparture(), now);
 
         Set<Integer> occupied = new HashSet<>(bookingRepository.findOccupiedSeats(tripId));
         int seat = resolveSeat(trip, occupied, requestedSeat);
@@ -213,9 +217,12 @@ public class BookingService {
         lockRepository.acquireLock();
         Trip trip = tripRepository.findById(booking.tripId())
             .orElseThrow(() -> new IllegalArgumentException("Flight not found."));
+        if (trip.status() == TripStatus.CANCELLED) {
+            throw new IllegalArgumentException("Check-in is closed because this flight has been cancelled.");
+        }
 
         Instant now = Instant.now(clock);
-        BookingRules.validateCheckIn(booking.status(), trip.departAt(), now, checkInOpensHours, checkInClosesHours);
+        BookingRules.validateCheckIn(booking.status(), trip.effectiveDeparture(), now, checkInOpensHours, checkInClosesHours);
         bookingRepository.markCheckedIn(booking.id(), now);
     }
 
@@ -240,7 +247,7 @@ public class BookingService {
             .orElseThrow(() -> new IllegalArgumentException("Flight not found."));
 
         Instant now = Instant.now(clock);
-        BookingRules.validateCancellation(booking.status(), trip.departAt(), now);
+        BookingRules.validateCancellation(booking.status(), trip.effectiveDeparture(), now);
         bookingRepository.markCancelled(booking.id(), now);
         bookingRepository.deleteOccupancyByBookingId(booking.id());
     }

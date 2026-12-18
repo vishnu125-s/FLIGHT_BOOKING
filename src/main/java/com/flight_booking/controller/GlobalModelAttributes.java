@@ -1,7 +1,9 @@
 package com.flight_booking.controller;
 
 import com.flight_booking.model.AppUser;
+import com.flight_booking.model.UserRole;
 import com.flight_booking.repository.UserRepository;
+import com.flight_booking.service.NotificationService;
 import java.security.Principal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -11,9 +13,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class GlobalModelAttributes {
 
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
-    public GlobalModelAttributes(UserRepository userRepository) {
+    public GlobalModelAttributes(UserRepository userRepository, NotificationService notificationService) {
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     @ModelAttribute
@@ -24,6 +28,9 @@ public class GlobalModelAttributes {
         userRepository.findByUsername(principal.getName()).ifPresent(user -> {
             model.addAttribute("currentUser", user);
             model.addAttribute("currentUserInitials", initials(user));
+            if (user.role() == UserRole.PASSENGER) {
+                model.addAttribute("unreadNotificationCount", notificationService.countUnread(user.id()));
+            }
         });
     }
 

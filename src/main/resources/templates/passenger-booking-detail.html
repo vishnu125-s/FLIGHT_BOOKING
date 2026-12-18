@@ -11,6 +11,17 @@
            th:href="@{/passenger/bookings/{id}/boarding-pass(id=${booking.id})}">Printable Boarding Pass</a>
     </div>
 
+    <div th:if="${booking.tripStatus.name() == 'DELAYED'}" class="alert alert-info" role="status">
+        <strong>Flight Delayed:</strong>
+        Original departure <span class="time-strike" th:text="${@fmt.dt(booking.departAt)}">Old</span>
+        &rarr; Revised departure <strong th:text="${@fmt.dt(booking.effectiveDepartAt())}">New</strong>.
+        <span th:if="${booking.statusNote != null}" th:text="' (' + ${booking.statusNote} + ')'"></span>
+    </div>
+    <div th:if="${booking.tripStatus.name() == 'CANCELLED'}" class="alert alert-error" role="alert">
+        <strong>Flight cancelled:</strong> This flight has been cancelled. Check-in is closed.
+        <span th:if="${booking.statusNote != null}" th:text="' (' + ${booking.statusNote} + ')'"></span>
+    </div>
+
     <div class="grid-2">
         <section class="card" data-tilt data-reveal>
             <div class="card-header">
@@ -59,7 +70,10 @@
             </div>
             <div class="summary-row">
                 <span>Departure</span>
-                <strong th:text="${@fmt.dt(booking.departAt)}">18 Dec 2026</strong>
+                <span>
+                    <span th:if="${booking.revisedDepartAt != null}" class="time-strike" th:text="${@fmt.dt(booking.departAt)}">Old</span>
+                    <strong th:text="${@fmt.dt(booking.effectiveDepartAt())}">18 Dec 2026</strong>
+                </span>
             </div>
             <div class="summary-row">
                 <span>Check-in Policy</span>

@@ -22,6 +22,7 @@
                     <th>Flight</th>
                     <th>Route</th>
                     <th>Departure</th>
+                    <th>Status</th>
                     <th>Seats Booked</th>
                     <th>Fare</th>
                     <th>Actions</th>
@@ -34,14 +35,20 @@
                         <span th:if="${departedMap[f.id]}" class="badge badge-closed" style="margin-left:0.4rem;">Departed</span>
                     </td>
                     <td th:text="${f.origin} + ' -> ' + ${f.destination}">JFK -> LHR</td>
-                    <td th:text="${@fmt.dt(f.departAt)}">18 Dec 2026, 10:00</td>
+                    <td>
+                        <span th:if="${f.delayed}" class="time-strike" th:text="${@fmt.dt(f.departAt)}">18 Dec</span>
+                        <span th:text="${@fmt.dt(f.effectiveDeparture())}">18 Dec 2026, 10:00</span>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="'badge-' + ${f.status.name().toLowerCase()}" th:text="${f.status.displayName}">On Time</span>
+                    </td>
                     <td><span class="mono" th:text="${occupiedMap[f.id]} + ' / ' + ${f.capacity}">0 / 36</span></td>
                     <td class="mono" th:text="'$' + ${#numbers.formatDecimal(f.fare, 1, 2)}">$540.00</td>
                     <td>
                         <div class="toolbar">
                             <a class="btn btn-outline btn-sm" th:href="@{/admin/flights/{id}/edit(id=${f.id})}">Edit</a>
-                            <a th:if="${!departedMap[f.id]}" class="btn btn-accent btn-sm" th:href="@{/admin/bookings(tripId=${f.id})}">Book</a>
-                            <button th:if="${departedMap[f.id]}" type="button" class="btn btn-outline btn-sm" disabled>Book</button>
+                            <a th:if="${!departedMap[f.id] and !f.cancelled}" class="btn btn-accent btn-sm" th:href="@{/admin/bookings(tripId=${f.id})}">Book</a>
+                            <button th:if="${departedMap[f.id] or f.cancelled}" type="button" class="btn btn-outline btn-sm" disabled>Book</button>
                             <a class="btn btn-sky btn-sm" th:href="@{/admin/flights/{id}/manifest(id=${f.id})}">Manifest</a>
                         </div>
                     </td>

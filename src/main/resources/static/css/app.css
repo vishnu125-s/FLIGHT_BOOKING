@@ -431,10 +431,42 @@ tbody tr:hover td { background: rgba(56, 189, 248, 0.09); }
 }
 .badge svg { width: 13px; height: 13px; flex-shrink: 0; }
 .badge-confirmed { background: #E0F2FE; color: var(--deep); }
-.badge-checked_in, .badge-open { background: var(--ok-soft); color: #15803D; }
+.badge-checked_in, .badge-open, .badge-on_time { background: var(--ok-soft); color: #15803D; }
 .badge-cancelled { background: var(--bad-soft); color: #B91C1C; }
-.badge-not_open_yet { background: var(--amber-soft); color: #B45309; }
+.badge-not_open_yet, .badge-delayed { background: var(--amber-soft); color: #B45309; }
 .badge-closed { background: var(--line-soft); color: var(--muted); }
+
+.time-strike { text-decoration: line-through; color: var(--muted); font-size: 0.85em; margin-right: 0.4rem; }
+.notif-bell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--white);
+}
+.notif-bell:hover { background: rgba(255, 255, 255, 0.22); text-decoration: none; }
+.notif-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--amber);
+    color: var(--night);
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+}
+.notif-item { padding: 1rem 1.15rem; border-bottom: 1px solid var(--line-soft); display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.notif-item:last-child { border-bottom: 0; }
+.notif-unread { background: #F0F7FF; border-left: 4px solid var(--amber); }
 
 /* Buttons & Ripple */
 .btn {

@@ -49,6 +49,35 @@
             </div>
         </form>
     </section>
+
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Flight Status &amp; Delay Alerts</h2>
+            <span class="badge" th:classappend="'badge-' + ${trip.status.name().toLowerCase()}" th:text="${trip.status.displayName}">On Time</span>
+        </div>
+
+        <form th:action="@{/admin/flights/{id}/status(id=${trip.id})}" th:object="${statusForm}" method="post">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="tripStatus">Status</label>
+                    <select id="tripStatus" th:field="*{status}">
+                        <option th:each="s : ${tripStatuses}" th:value="${s.name()}" th:text="${s.displayName}"></option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="revisedDepartAt">Revised Departure (for Delayed)</label>
+                    <input class="input" id="revisedDepartAt" type="datetime-local" th:field="*{revisedDepartAt}">
+                    <span class="field-error" th:if="${#fields.hasErrors('revisedDepartAt')}" th:errors="*{revisedDepartAt}"></span>
+                </div>
+                <div class="field">
+                    <label for="statusNote">Alert Note (optional)</label>
+                    <input class="input" id="statusNote" type="text" maxlength="200" th:field="*{statusNote}" placeholder="e.g. Weather hold at origin">
+                    <span class="field-error" th:if="${#fields.hasErrors('statusNote')}" th:errors="*{statusNote}"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-accent">Update Status &amp; Notify Passengers</button>
+        </form>
+    </section>
 </div>
 </div>
 </body>

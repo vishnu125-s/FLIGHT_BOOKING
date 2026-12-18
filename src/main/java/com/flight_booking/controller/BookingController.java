@@ -94,7 +94,7 @@ public class BookingController {
     public String detail(@PathVariable long id, Model model, RedirectAttributes redirectAttributes) {
         try {
             BookingView booking = bookingService.getBookingView(id);
-            CheckInState checkInState = bookingService.checkInStateFor(booking.departAt());
+            CheckInState checkInState = bookingService.checkInStateFor(booking.effectiveDepartAt());
             model.addAttribute("booking", booking);
             model.addAttribute("checkInState", checkInState);
             model.addAttribute("opensHours", bookingService.getCheckInOpensHours());

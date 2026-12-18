@@ -36,6 +36,17 @@
             <span th:replace="~{fragments/layout :: statusBadge(${booking.status})}"></span>
         </div>
 
+        <div th:if="${booking.tripStatus.name() == 'DELAYED'}" class="alert alert-info">
+            <strong>Flight Delayed:</strong>
+            <span class="time-strike" th:text="${@fmt.dt(booking.departAt)}">Old</span>
+            <strong th:text="${@fmt.dt(booking.effectiveDepartAt())}">New</strong>
+            <span th:if="${booking.statusNote != null}" th:text="' - ' + ${booking.statusNote}"></span>
+        </div>
+        <div th:if="${booking.tripStatus.name() == 'CANCELLED'}" class="alert alert-error">
+            <strong>Flight cancelled:</strong> This flight has been cancelled.
+            <span th:if="${booking.statusNote != null}" th:text="' - ' + ${booking.statusNote}"></span>
+        </div>
+
         <div th:if="${booking.status.name() != 'CANCELLED'}" class="stepper" aria-label="Journey progress">
             <div class="step-pill"
                  th:classappend="${booking.status.name() == 'CONFIRMED'} ? ' is-active' : ' is-done'">
@@ -64,7 +75,10 @@
         </div>
         <div class="summary-row">
             <span>Departure</span>
-            <span th:text="${@fmt.dt(booking.departAt)}">Departure</span>
+            <span>
+                <span th:if="${booking.revisedDepartAt != null}" class="time-strike" th:text="${@fmt.dt(booking.departAt)}">Old</span>
+                <span th:text="${@fmt.dt(booking.effectiveDepartAt())}">Departure</span>
+            </span>
         </div>
         <div class="summary-row">
             <span>Seat</span>

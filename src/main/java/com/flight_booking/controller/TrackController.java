@@ -40,7 +40,7 @@ public class TrackController {
         }
         try {
             BookingView booking = bookingService.trackBooking(form.getReference(), form.getPhone());
-            CheckInState checkInState = bookingService.checkInStateFor(booking.departAt());
+            CheckInState checkInState = bookingService.checkInStateFor(booking.effectiveDepartAt());
             model.addAttribute("booking", booking);
             model.addAttribute("checkInState", checkInState);
             return "track";

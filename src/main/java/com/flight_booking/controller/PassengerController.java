@@ -8,6 +8,7 @@ import com.flight_booking.model.CheckInState;
 import com.flight_booking.model.Trip;
 import com.flight_booking.service.BookingRules;
 import com.flight_booking.service.BookingService;
+import com.flight_booking.service.NotificationService;
 import com.flight_booking.service.TripService;
 import com.flight_booking.service.UserService;
 import jakarta.validation.Valid;
@@ -33,11 +34,18 @@ public class PassengerController {
     private final UserService userService;
     private final TripService tripService;
     private final BookingService bookingService;
+    private final NotificationService notificationService;
 
-    public PassengerController(UserService userService, TripService tripService, BookingService bookingService) {
+    public PassengerController(
+        UserService userService,
+        TripService tripService,
+        BookingService bookingService,
+        NotificationService notificationService
+    ) {
         this.userService = userService;
         this.tripService = tripService;
         this.bookingService = bookingService;
+        this.notificationService = notificationService;
     }
 
     @GetMapping("/register")
@@ -103,6 +111,10 @@ public class PassengerController {
         try {
             AppUser user = userService.getByUsername(principal.getName());
             Trip trip = tripService.getTrip(tripId);
+            if (trip.isCancelled()) {
+                redirectAttributes.addFlashAttribute("error", "This flight has been cancelled and is not accepting bookings.");
+                return "redirect:/passenger/flights";
+            }
             if (tripService.isDeparted(trip)) {
                 redirectAttributes.addFlashAttribute("error", "Booking is closed because this flight has already departed.");
                 return "redirect:/passenger/flights";
@@ -165,13 +177,36 @@ public class PassengerController {
     public String bookingDetail(@PathVariable long id, Principal principal, Model model) {
         AppUser user = userService.getByUsername(principal.getName());
         BookingView booking = bookingService.getBookingViewForUser(id, user.id());
-        CheckInState checkInState = bookingService.checkInStateFor(booking.departAt());
+        CheckInState checkInState = bookingService.checkInStateFor(booking.effectiveDepartAt());
         model.addAttribute("activePage", "home");
         model.addAttribute("booking", booking);
         model.addAttribute("checkInState", checkInState);
         model.addAttribute("opensHours", bookingService.getCheckInOpensHours());
         model.addAttribute("closesHours", bookingService.getCheckInClosesHours());
         return "passenger-booking-detail";
+    }
+
+    @GetMapping("/notifications")
+    public String notifications(Principal principal, Model model) {
+        AppUser user = userService.getByUsername(principal.getName());
+        model.addAttribute("activePage", "notifications");
+        model.addAttribute("notifications", notificationService.listForUser(user.id()));
+        return "passenger-notifications";
+    }
+
+    @PostMapping("/notifications/{id}/read")
+    public String markNotificationRead(@PathVariable long id, Principal principal) {
+        AppUser user = userService.getByUsername(principal.getName());
+        notificationService.markRead(id, user.id());
+        return "redirect:/passenger/notifications";
+    }
+
+    @PostMapping("/notifications/read-all")
+    public String markAllNotificationsRead(Principal principal, RedirectAttributes redirectAttributes) {
+        AppUser user = userService.getByUsername(principal.getName());
+        notificationService.markAllRead(user.id());
+        redirectAttributes.addFlashAttribute("success", "All notifications marked as read.");
+        return "redirect:/passenger/notifications";
     }
 
     @PostMapping("/bookings/{id}/checkin")

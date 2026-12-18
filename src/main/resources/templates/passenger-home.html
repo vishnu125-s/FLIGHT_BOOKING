@@ -34,9 +34,20 @@
                             <button type="button" class="btn btn-outline btn-sm" th:attr="data-copy=${b.reference}" aria-label="Copy PNR">Copy</button>
                         </div>
                     </td>
-                    <td><strong th:text="${b.tripName}">SK-101</strong></td>
+                    <td>
+                        <strong th:text="${b.tripName}">SK-101</strong>
+                        <div th:if="${b.tripStatus.name() == 'DELAYED'}" style="margin-top:0.2rem;">
+                            <span class="badge badge-delayed">Delayed</span>
+                        </div>
+                        <div th:if="${b.tripStatus.name() == 'CANCELLED'}" style="margin-top:0.2rem;">
+                            <span class="badge badge-cancelled">Flight cancelled</span>
+                        </div>
+                    </td>
                     <td th:text="${b.origin} + ' -> ' + ${b.destination}">JFK -> LHR</td>
-                    <td th:text="${@fmt.dt(b.departAt)}">18 Dec 2026</td>
+                    <td>
+                        <span th:if="${b.revisedDepartAt != null}" class="time-strike" th:text="${@fmt.dt(b.departAt)}">Old</span>
+                        <span th:text="${@fmt.dt(b.effectiveDepartAt())}">18 Dec 2026</span>
+                    </td>
                     <td class="mono" th:text="${b.seatLabel} + ' (' + ${b.seatPosition} + ')'">1A</td>
                     <td><span th:replace="~{fragments/layout :: statusBadge(${b.status})}"></span></td>
                     <td>

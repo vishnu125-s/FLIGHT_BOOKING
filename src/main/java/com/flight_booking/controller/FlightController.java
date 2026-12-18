@@ -3,6 +3,7 @@ package com.flight_booking.controller;
 import com.flight_booking.model.BookingStatus;
 import com.flight_booking.model.BookingView;
 import com.flight_booking.model.Trip;
+import com.flight_booking.model.TripStatus;
 import com.flight_booking.service.BookingService;
 import com.flight_booking.service.TripService;
 import jakarta.validation.Valid;
@@ -91,6 +92,8 @@ public class FlightController {
             form.setFare(trip.fare());
             model.addAttribute("trip", trip);
             model.addAttribute("tripForm", form);
+            model.addAttribute("statusForm", toStatusForm(trip));
+            model.addAttribute("tripStatuses", TripStatus.values());
             return "flight-edit";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
@@ -116,6 +119,8 @@ public class FlightController {
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("trip", trip);
+            model.addAttribute("statusForm", toStatusForm(trip));
+            model.addAttribute("tripStatuses", TripStatus.values());
             model.addAttribute("error", "Please correct the highlighted flight details.");
             return "flight-edit";
         }
@@ -135,9 +140,76 @@ public class FlightController {
             return "redirect:/admin/flights";
         } catch (IllegalArgumentException ex) {
             model.addAttribute("trip", trip);
+            model.addAttribute("statusForm", toStatusForm(trip));
+            model.addAttribute("tripStatuses", TripStatus.values());
             model.addAttribute("error", ex.getMessage());
             return "flight-edit";
         }
+    }
+
+    @PostMapping("/{id}/status")
+    public String updateStatus(
+        @PathVariable long id,
+        @Valid @ModelAttribute("statusForm") TripStatusForm statusForm,
+        BindingResult bindingResult,
+        Model model,
+        RedirectAttributes redirectAttributes
+    ) {
+        Trip trip;
+        try {
+            trip = tripService.getTrip(id);
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/admin/flights";
+        }
+
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("trip", trip);
+            model.addAttribute("tripForm", toTripForm(trip));
+            model.addAttribute("tripStatuses", TripStatus.values());
+            model.addAttribute("error", "Please correct the flight status fields.");
+            return "flight-edit";
+        }
+
+        try {
+            Instant revised = statusForm.getRevisedDepartAt() != null
+                ? statusForm.getRevisedDepartAt().atZone(ZoneId.systemDefault()).toInstant()
+                : null;
+            int notified = tripService.updateStatus(id, statusForm.getStatus(), revised, statusForm.getStatusNote());
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Flight status updated to " + statusForm.getStatus().getDisplayName()
+                    + ". " + notified + " passenger(s) notified."
+            );
+            return "redirect:/admin/flights/" + id + "/edit";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("trip", trip);
+            model.addAttribute("tripForm", toTripForm(trip));
+            model.addAttribute("tripStatuses", TripStatus.values());
+            model.addAttribute("error", ex.getMessage());
+            return "flight-edit";
+        }
+    }
+
+    private TripForm toTripForm(Trip trip) {
+        TripForm form = new TripForm();
+        form.setName(trip.name());
+        form.setOrigin(trip.origin());
+        form.setDestination(trip.destination());
+        form.setDepartAt(trip.departAt().atZone(ZoneId.systemDefault()).toLocalDateTime());
+        form.setCapacity(trip.capacity());
+        form.setFare(trip.fare());
+        return form;
+    }
+
+    private TripStatusForm toStatusForm(Trip trip) {
+        TripStatusForm sf = new TripStatusForm();
+        sf.setStatus(trip.status());
+        if (trip.revisedDepartAt() != null) {
+            sf.setRevisedDepartAt(trip.revisedDepartAt().atZone(ZoneId.systemDefault()).toLocalDateTime());
+        }
+        sf.setStatusNote(trip.statusNote());
+        return sf;
     }
 
     @GetMapping("/manifest")

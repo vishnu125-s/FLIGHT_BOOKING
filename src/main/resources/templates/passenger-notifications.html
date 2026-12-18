@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: passengerShell('Flight Alerts & Notifications', 'notifications', ~{::#page-content})}">
+<div id="page-content">
+    <section class="card" data-reveal>
+        <div class="card-header">
+            <h2 class="card-title">Your Alerts</h2>
+            <form th:if="${!#lists.isEmpty(notifications)}" th:action="@{/passenger/notifications/read-all}" method="post">
+                <button type="submit" class="btn btn-outline btn-sm">Mark all read</button>
+            </form>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(notifications)}">
+            <div th:each="n : ${notifications}" class="notif-item" th:classappend="${n.unread} ? ' notif-unread'">
+                <div>
+                    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                        <strong th:text="${n.title}">Flight Delayed</strong>
+                        <span th:if="${n.unread}" class="badge badge-delayed">Unread</span>
+                        <span class="mono" style="font-size:0.78rem; color:#64748B;" th:text="${@fmt.dt(n.createdAt)}">Time</span>
+                    </div>
+                    <p style="margin:0.3rem 0; color:#334155;" th:text="${n.message}">Message</p>
+                    <div th:if="${n.oldDepartAt != null and n.newDepartAt != null}" style="font-size:0.88rem;">
+                        <span class="time-strike" th:text="${@fmt.dt(n.oldDepartAt)}">Old</span>
+                        <strong th:text="'Revised: ' + ${@fmt.dt(n.newDepartAt)}">New</strong>
+                    </div>
+                </div>
+                <div class="toolbar">
+                    <a th:if="${n.bookingId != null}" class="btn btn-outline btn-sm" th:href="@{/passenger/bookings/{id}(id=${n.bookingId})}">View Trip</a>
+                    <form th:if="${n.unread}" th:action="@{/passenger/notifications/{id}/read(id=${n.id})}" method="post">
+                        <button type="submit" class="btn btn-primary btn-sm">Mark read</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(notifications)}" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <strong>No notifications yet</strong>
+            <p>Delay, cancellation, and waiting-list updates appear here.</p>
+        </div>
+    </section>
+</div>
+</div>
+</body>
+</html>

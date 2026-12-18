@@ -113,10 +113,20 @@
             <nav class="nav-menu" aria-label="Passenger navigation">
                 <a th:classappend="${activePage == 'home'} ? ' is-active'" th:href="@{/passenger/home}">My trips</a>
                 <a th:classappend="${activePage == 'flights'} ? ' is-active'" th:href="@{/passenger/flights}">Book a flight</a>
+                <a th:classappend="${activePage == 'notifications'} ? ' is-active'" th:href="@{/passenger/notifications}">Alerts</a>
                 <a th:href="@{/track}">Track</a>
             </nav>
 
             <div class="toolbar">
+                <a class="notif-bell" th:href="@{/passenger/notifications}" aria-label="Notifications">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                    <span class="notif-badge"
+                          th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                          th:text="${unreadNotificationCount}">1</span>
+                </a>
                 <div class="user-chip" style="background:rgba(255,255,255,0.12); color:#fff;">
                     <span class="user-avatar" aria-hidden="true" th:text="${currentUserInitials != null ? currentUserInitials : 'PA'}">PA</span>
                     <span style="font-size:0.82rem; font-weight:600;"

@@ -25,6 +25,7 @@ public class BookingRepository {
 
     private static final String VIEW_SELECT = """
         SELECT b.id, b.trip_id, t.name AS trip_name, t.origin, t.destination, t.depart_at,
+               t.status AS trip_status, t.revised_depart_at, t.status_note,
                b.passenger, b.phone, b.seat, b.status, b.amount, b.reference,
                b.checked_in_at, b.created_at, b.cancelled_at
         FROM bookings b
@@ -135,6 +136,19 @@ public class BookingRepository {
         return jdbcTemplate.query(
             VIEW_SELECT + " WHERE b.trip_id = ? ORDER BY b.seat ASC, b.id ASC",
             VIEW_MAPPER,
+            tripId
+        );
+    }
+
+    public List<Booking> findActiveUserBookingsForTrip(long tripId) {
+        return jdbcTemplate.query(
+            """
+            SELECT id, trip_id, passenger, phone, seat, status, amount, reference, checked_in_at, created_at, cancelled_at, user_id
+            FROM bookings
+            WHERE trip_id = ? AND status IN ('CONFIRMED', 'CHECKED_IN') AND user_id IS NOT NULL
+            ORDER BY id ASC
+            """,
+            Booking.ROW_MAPPER,
             tripId
         );
     }

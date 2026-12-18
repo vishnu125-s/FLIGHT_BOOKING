@@ -1,6 +1,8 @@
 package com.flight_booking.service;
 
 import com.flight_booking.model.Trip;
+import com.flight_booking.model.TripStatus;
+import com.flight_booking.repository.BookingLockRepository;
 import com.flight_booking.repository.BookingRepository;
 import com.flight_booking.repository.TripRepository;
 import java.math.BigDecimal;
@@ -15,11 +17,21 @@ public class TripService {
 
     private final TripRepository tripRepository;
     private final BookingRepository bookingRepository;
+    private final BookingLockRepository lockRepository;
+    private final NotificationService notificationService;
     private final Clock clock;
 
-    public TripService(TripRepository tripRepository, BookingRepository bookingRepository, Clock clock) {
+    public TripService(
+        TripRepository tripRepository,
+        BookingRepository bookingRepository,
+        BookingLockRepository lockRepository,
+        NotificationService notificationService,
+        Clock clock
+    ) {
         this.tripRepository = tripRepository;
         this.bookingRepository = bookingRepository;
+        this.lockRepository = lockRepository;
+        this.notificationService = notificationService;
         this.clock = clock;
     }
 
@@ -65,6 +77,46 @@ public class TripService {
             );
         }
         tripRepository.update(id, name.trim(), origin.trim(), destination.trim(), departAt, capacity, fare);
+    }
+
+    @Transactional
+    public int updateStatus(long id, TripStatus newStatus, Instant revisedDepartAt, String note) {
+        lockRepository.acquireLock();
+        Trip trip = getTrip(id);
+        Instant now = Instant.now(clock);
+
+        if (trip.isDeparted(now)) {
+            throw new IllegalArgumentException("Cannot change status of a flight that has already departed.");
+        }
+        if (trip.status() == TripStatus.CANCELLED) {
+            throw new IllegalArgumentException("A cancelled flight cannot be changed.");
+        }
+        if (newStatus == null) {
+            throw new IllegalArgumentException("Flight status is required.");
+        }
+
+        Instant targetRevised = null;
+        if (newStatus == TripStatus.DELAYED) {
+            if (revisedDepartAt == null) {
+                throw new IllegalArgumentException("Revised departure time is required when marking a flight delayed.");
+            }
+            if (!revisedDepartAt.isAfter(trip.departAt()) || !revisedDepartAt.isAfter(now)) {
+                throw new IllegalArgumentException("Revised departure must be in the future and after the original departure.");
+            }
+            targetRevised = revisedDepartAt;
+        } else if (newStatus == TripStatus.CANCELLED) {
+            targetRevised = trip.revisedDepartAt();
+        }
+
+        String trimmedNote = (note != null && !note.isBlank()) ? note.trim() : null;
+        if (trimmedNote != null && trimmedNote.length() > 200) {
+            throw new IllegalArgumentException("Status note must be at most 200 characters.");
+        }
+
+        Instant oldEffective = trip.effectiveDeparture();
+        tripRepository.updateStatus(id, newStatus, targetRevised, trimmedNote, now);
+        Trip updated = getTrip(id);
+        return notificationService.notifyFlightStatusChange(updated, oldEffective, now);
     }
 
     private static void validateTripFields(String name, String origin, String destination, int capacity, BigDecimal fare) {
