@@ -1,10 +1,13 @@
 package com.flight_booking.controller;
 
+import com.flight_booking.model.BoardingPass;
+import com.flight_booking.model.BoardingPassStatus;
 import com.flight_booking.model.Booking;
 import com.flight_booking.model.BookingStatus;
 import com.flight_booking.model.BookingView;
 import com.flight_booking.model.CheckInState;
 import com.flight_booking.model.Trip;
+import com.flight_booking.service.BoardingPassService;
 import com.flight_booking.service.BookingRules;
 import com.flight_booking.service.BookingService;
 import com.flight_booking.service.TripService;
@@ -27,10 +30,16 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final TripService tripService;
+    private final BoardingPassService boardingPassService;
 
-    public BookingController(BookingService bookingService, TripService tripService) {
+    public BookingController(
+        BookingService bookingService,
+        TripService tripService,
+        BoardingPassService boardingPassService
+    ) {
         this.bookingService = bookingService;
         this.tripService = tripService;
+        this.boardingPassService = boardingPassService;
     }
 
     @GetMapping
@@ -136,7 +145,13 @@ public class BookingController {
                 redirectAttributes.addFlashAttribute("error", "Boarding record is unavailable for cancelled bookings.");
                 return "redirect:/admin/bookings/" + id;
             }
+            BoardingPass pass = boardingPassService.getOrIssueForAdmin(id).orElse(null);
+            String qrSvg = (pass != null && pass.status() != BoardingPassStatus.VOID)
+                ? boardingPassService.renderQrSvg(boardingPassService.qrPayload(pass), 160)
+                : null;
             model.addAttribute("booking", booking);
+            model.addAttribute("boardingPass", pass);
+            model.addAttribute("qrSvg", qrSvg);
             model.addAttribute("backUrl", "/admin/bookings/" + id);
             return "boarding-pass";
         } catch (IllegalArgumentException ex) {

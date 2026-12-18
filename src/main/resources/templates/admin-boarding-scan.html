@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gate QR Scanner')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Gate QR Boarding Scanner', 'scanner', ~{::#page-content})}">
+<div id="page-content">
+    <div class="grid-2">
+        <section class="card" data-reveal>
+            <div class="card-header">
+                <h2 class="card-title">Scan or Enter QR Token</h2>
+            </div>
+
+            <div th:if="${scanResult != null}"
+                 class="alert"
+                 th:classappend="${scanResult.accepted} ? ' alert-success' : ' alert-error'"
+                 role="status">
+                <div style="font-size:1.08rem; font-weight:800;"
+                     th:text="${scanResult.accepted} ? 'ACCEPTED - BOARDING APPROVED' : 'REJECTED - ' + ${scanResult.reason}">
+                    Result
+                </div>
+                <div th:if="${scanResult.passenger != null}" style="margin-top:0.35rem; font-size:0.92rem;">
+                    <strong th:text="${scanResult.passenger}">Passenger</strong> |
+                    <span th:text="${scanResult.flightName}">Flight</span> |
+                    Seat <span class="mono" th:text="${scanResult.seatLabel}">1A</span>
+                    <span th:if="${scanResult.reference != null}" class="mono" th:text="' (' + ${scanResult.reference} + ')'"></span>
+                </div>
+                <div th:if="${!scanResult.accepted and scanResult.reason == 'ALREADY_BOARDED' and scanResult.boardedAt != null}"
+                     style="margin-top:0.25rem; font-size:0.86rem;">
+                    First boarded at: <strong th:text="${@fmt.dt(scanResult.boardedAt)}">-</strong>
+                </div>
+            </div>
+
+            <form id="scan-verify-form" th:action="@{/admin/boarding/verify}" method="post">
+                <div class="field">
+                    <label for="scanTripId">Flight Filter (optional)</label>
+                    <select id="scanTripId" name="tripId">
+                        <option value="">Any Flight</option>
+                        <option th:each="f : ${flights}"
+                                th:value="${f.id}"
+                                th:selected="${selectedTripId != null and f.id == selectedTripId}"
+                                th:text="${f.name} + ' (' + ${f.origin} + ' -> ' + ${f.destination} + ')'">
+                        </option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="scanToken">QR Payload / Manual Token</label>
+                    <input class="input mono" id="scanToken" name="token" type="text" th:value="${tokenInput}" placeholder="SKY1...." required>
+                </div>
+                <button type="submit" class="btn btn-accent">Verify &amp; Board Passenger</button>
+            </form>
+
+            <hr class="flight-divider">
+
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.6rem;">
+                    <strong style="font-size:0.9rem;">Camera Scanner (localhost)</strong>
+                    <button type="button" class="btn btn-outline btn-sm" id="start-cam-btn">Start Camera</button>
+                </div>
+                <video id="qr-video" playsinline style="width:100%; max-height:240px; border-radius:10px; background:#0B1B3A; display:none;"></video>
+                <canvas id="qr-canvas" style="display:none;"></canvas>
+                <div id="cam-status" style="font-size:0.82rem; color:#475569;">Click Start Camera to scan with jsQR (2s debounce).</div>
+            </div>
+        </section>
+
+        <section class="card" data-reveal>
+            <div class="card-header">
+                <h2 class="card-title">Last 10 Scans</h2>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(recentScans)}">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Result</th>
+                        <th>Reason</th>
+                        <th>Prefix</th>
+                        <th>By</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${recentScans}">
+                        <td class="mono" style="font-size:0.8rem;" th:text="${@fmt.dt(s.scannedAt)}">-</td>
+                        <td>
+                            <span class="badge" th:classappend="${s.result == 'ACCEPTED'} ? ' badge-checked_in' : ' badge-cancelled'" th:text="${s.result}">OK</span>
+                        </td>
+                        <td class="mono" style="font-size:0.8rem;" th:text="${s.reason}">OK</td>
+                        <td class="mono" style="font-size:0.8rem;" th:text="${s.tokenPrefix}">SKY1.</td>
+                        <td th:text="${s.scannedBy}">admin</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:if="${#lists.isEmpty(recentScans)}" class="empty-state">
+                <strong>No scans recorded yet</strong>
+                <p>Verified boarding scans will appear here.</p>
+            </div>
+        </section>
+    </div>
+</div>
+</div>
+<script th:src="@{/js/vendor/jsQR.js}" defer></script>
+</body>
+</html>

@@ -2,6 +2,7 @@ package com.flight_booking.service;
 
 import com.flight_booking.model.Trip;
 import com.flight_booking.model.TripStatus;
+import com.flight_booking.repository.BoardingPassRepository;
 import com.flight_booking.repository.BookingLockRepository;
 import com.flight_booking.repository.BookingRepository;
 import com.flight_booking.repository.TripRepository;
@@ -18,6 +19,7 @@ public class TripService {
     private final TripRepository tripRepository;
     private final BookingRepository bookingRepository;
     private final BookingLockRepository lockRepository;
+    private final BoardingPassRepository boardingPassRepository;
     private final NotificationService notificationService;
     private final Clock clock;
 
@@ -25,12 +27,14 @@ public class TripService {
         TripRepository tripRepository,
         BookingRepository bookingRepository,
         BookingLockRepository lockRepository,
+        BoardingPassRepository boardingPassRepository,
         NotificationService notificationService,
         Clock clock
     ) {
         this.tripRepository = tripRepository;
         this.bookingRepository = bookingRepository;
         this.lockRepository = lockRepository;
+        this.boardingPassRepository = boardingPassRepository;
         this.notificationService = notificationService;
         this.clock = clock;
     }
@@ -115,6 +119,9 @@ public class TripService {
 
         Instant oldEffective = trip.effectiveDeparture();
         tripRepository.updateStatus(id, newStatus, targetRevised, trimmedNote, now);
+        if (newStatus == TripStatus.CANCELLED) {
+            boardingPassRepository.voidByTripId(id);
+        }
         Trip updated = getTrip(id);
         return notificationService.notifyFlightStatusChange(updated, oldEffective, now);
     }

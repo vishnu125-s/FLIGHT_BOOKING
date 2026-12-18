@@ -8,6 +8,7 @@ import com.flight_booking.model.DashboardStats;
 import com.flight_booking.model.SeatCell;
 import com.flight_booking.model.Trip;
 import com.flight_booking.model.TripStatus;
+import com.flight_booking.repository.BoardingPassRepository;
 import com.flight_booking.repository.BookingLockRepository;
 import com.flight_booking.repository.BookingRepository;
 import com.flight_booking.repository.TripRepository;
@@ -30,6 +31,8 @@ public class BookingService {
     private final BookingLockRepository lockRepository;
     private final BookingRepository bookingRepository;
     private final TripRepository tripRepository;
+    private final BoardingPassRepository boardingPassRepository;
+    private final BoardingPassService boardingPassService;
     private final Clock clock;
     private final SecureRandom secureRandom;
     private final int checkInOpensHours;
@@ -39,6 +42,8 @@ public class BookingService {
         BookingLockRepository lockRepository,
         BookingRepository bookingRepository,
         TripRepository tripRepository,
+        BoardingPassRepository boardingPassRepository,
+        BoardingPassService boardingPassService,
         Clock clock,
         SecureRandom secureRandom,
         @Value("${app.checkin.opens-hours:48}") int checkInOpensHours,
@@ -47,6 +52,8 @@ public class BookingService {
         this.lockRepository = lockRepository;
         this.bookingRepository = bookingRepository;
         this.tripRepository = tripRepository;
+        this.boardingPassRepository = boardingPassRepository;
+        this.boardingPassService = boardingPassService;
         this.clock = clock;
         this.secureRandom = secureRandom;
         this.checkInOpensHours = checkInOpensHours;
@@ -224,6 +231,7 @@ public class BookingService {
         Instant now = Instant.now(clock);
         BookingRules.validateCheckIn(booking.status(), trip.effectiveDeparture(), now, checkInOpensHours, checkInClosesHours);
         bookingRepository.markCheckedIn(booking.id(), now);
+        boardingPassService.issueIfCheckedIn(booking.id());
     }
 
     @Transactional
@@ -250,6 +258,7 @@ public class BookingService {
         BookingRules.validateCancellation(booking.status(), trip.effectiveDeparture(), now);
         bookingRepository.markCancelled(booking.id(), now);
         bookingRepository.deleteOccupancyByBookingId(booking.id());
+        boardingPassRepository.voidByBookingId(booking.id());
     }
 
     private int resolveSeat(Trip trip, Set<Integer> occupied, Integer requestedSeat) {

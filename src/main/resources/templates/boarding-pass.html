@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Boarding Record ' + ${booking.reference})}"></head>
+<head th:replace="~{fragments/layout :: head('Boarding Pass ' + ${booking.reference})}"></head>
 <body class="sky-scene" style="min-height:100vh; padding:2rem 1rem 4rem;">
 <th:block th:replace="~{fragments/layout :: skyBackdrop}"></th:block>
 <div class="no-print" style="position:relative; z-index:2; max-width:820px; margin:0 auto 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
     <a class="btn btn-ghost btn-sm" th:href="@{${backUrl != null ? backUrl : '/admin/bookings/' + booking.id}}">Back to Booking Details</a>
-    <span style="font-size:0.88rem; color:#DCE6F7;">Use browser Print (Ctrl+P / Cmd+P) — only the boarding pass prints.</span>
+    <div class="toolbar">
+        <a th:if="${qrPngUrl != null and qrSvg != null}" class="btn btn-outline btn-sm" th:href="@{${qrPngUrl}}">Download QR (PNG)</a>
+        <button type="button" class="btn btn-accent btn-sm" data-print>Print Boarding Pass</button>
+    </div>
 </div>
 
 <article class="boarding-pass" data-tilt style="position:relative; z-index:2;">
@@ -53,11 +56,14 @@
         </div>
         <div>
             <div class="bp-field-label">Departure</div>
-            <div class="bp-field-val" th:text="${@fmt.dt(booking.departAt)}">18 Dec 2026, 10:00</div>
+            <div class="bp-field-val">
+                <span th:if="${booking.revisedDepartAt != null}" class="time-strike" th:text="${@fmt.dt(booking.departAt)}">Old</span>
+                <span th:text="${@fmt.dt(booking.effectiveDepartAt())}">18 Dec 2026, 10:00</span>
+            </div>
         </div>
         <div>
             <div class="bp-field-label">Boarding Status</div>
-            <div class="bp-field-val" th:text="${booking.status.displayName}">Checked In</div>
+            <div class="bp-field-val" th:text="${boardingPass != null ? boardingPass.status.displayName : booking.status.displayName}">Checked In</div>
         </div>
         <div>
             <div class="bp-field-label">Checked-in At</div>
@@ -71,10 +77,16 @@
         <div>
             <div class="bp-field-label">Mobile Contact</div>
             <div class="mono" th:text="${booking.phone}">9876543210</div>
+            <div class="css-barcode" style="margin-top:0.5rem;" aria-hidden="true"></div>
         </div>
-        <div style="display:flex; align-items:center; gap:0.9rem;">
-            <div class="css-barcode" aria-hidden="true"></div>
-            <span class="mono" style="font-size:0.86rem; color:#475569;" th:text="${booking.reference} + '-' + ${booking.seatLabel}">AB12CD34-1A</span>
+        <div style="text-align:center;">
+            <div th:if="${qrSvg != null}" th:utext="${qrSvg}" style="border:1px solid #CBD5E1; border-radius:8px; padding:4px; background:#fff;"></div>
+            <div th:if="${boardingPass != null and boardingPass.status.name() == 'VOID'}" class="badge badge-cancelled" style="padding:0.6rem 1.2rem; font-size:0.95rem;">
+                Voided
+            </div>
+            <div th:if="${boardingPass == null and qrSvg == null}" class="badge badge-not_open_yet">
+                Check in to issue QR pass
+            </div>
         </div>
     </div>
 </article>

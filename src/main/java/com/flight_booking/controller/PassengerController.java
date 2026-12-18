@@ -1,14 +1,18 @@
 package com.flight_booking.controller;
 
 import com.flight_booking.model.AppUser;
+import com.flight_booking.model.BoardingPass;
+import com.flight_booking.model.BoardingPassStatus;
 import com.flight_booking.model.Booking;
 import com.flight_booking.model.BookingStatus;
 import com.flight_booking.model.BookingView;
 import com.flight_booking.model.CheckInState;
 import com.flight_booking.model.Trip;
+import com.flight_booking.service.BoardingPassService;
 import com.flight_booking.service.BookingRules;
 import com.flight_booking.service.BookingService;
 import com.flight_booking.service.NotificationService;
+import com.flight_booking.service.ResourceNotFoundException;
 import com.flight_booking.service.TripService;
 import com.flight_booking.service.UserService;
 import jakarta.validation.Valid;
@@ -16,6 +20,9 @@ import java.security.Principal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -35,17 +42,20 @@ public class PassengerController {
     private final TripService tripService;
     private final BookingService bookingService;
     private final NotificationService notificationService;
+    private final BoardingPassService boardingPassService;
 
     public PassengerController(
         UserService userService,
         TripService tripService,
         BookingService bookingService,
-        NotificationService notificationService
+        NotificationService notificationService,
+        BoardingPassService boardingPassService
     ) {
         this.userService = userService;
         this.tripService = tripService;
         this.bookingService = bookingService;
         this.notificationService = notificationService;
+        this.boardingPassService = boardingPassService;
     }
 
     @GetMapping("/register")
@@ -241,9 +251,31 @@ public class PassengerController {
             redirectAttributes.addFlashAttribute("error", "Boarding record is unavailable for cancelled bookings.");
             return "redirect:/passenger/bookings/" + id;
         }
+        BoardingPass pass = boardingPassService.getOrIssueForOwner(id, user.id()).orElse(null);
+        String qrSvg = (pass != null && pass.status() != BoardingPassStatus.VOID)
+            ? boardingPassService.renderQrSvg(boardingPassService.qrPayload(pass), 160)
+            : null;
         model.addAttribute("booking", booking);
+        model.addAttribute("boardingPass", pass);
+        model.addAttribute("qrSvg", qrSvg);
+        model.addAttribute("qrPngUrl", "/passenger/bookings/" + id + "/qr.png");
         model.addAttribute("backUrl", "/passenger/bookings/" + id);
         return "boarding-pass";
+    }
+
+    @GetMapping("/bookings/{id}/qr.png")
+    public ResponseEntity<byte[]> downloadQrPng(@PathVariable long id, Principal principal) {
+        AppUser user = userService.getByUsername(principal.getName());
+        BoardingPass pass = boardingPassService.getOrIssueForOwner(id, user.id())
+            .orElseThrow(() -> new ResourceNotFoundException("QR boarding pass not available."));
+        if (pass.status() == BoardingPassStatus.VOID) {
+            throw new ResourceNotFoundException("Boarding pass has been voided.");
+        }
+        byte[] png = boardingPassService.renderQrPng(boardingPassService.qrPayload(pass), 300);
+        return ResponseEntity.ok()
+            .contentType(MediaType.IMAGE_PNG)
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"boarding-qr-" + id + ".png\"")
+            .body(png);
     }
 
     private void populateBookModel(Model model, Trip trip) {

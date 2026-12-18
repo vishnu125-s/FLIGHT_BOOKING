@@ -164,4 +164,45 @@
       stack.appendChild(t); bindToast(t);
     }
   }));
+  document.querySelectorAll('[data-print]').forEach(btn => btn.addEventListener('click', () => window.print()));
+
+  // Camera QR scan with jsQR (2s debounce)
+  const camBtn = document.getElementById('start-cam-btn');
+  const video = document.getElementById('qr-video');
+  const canvas = document.getElementById('qr-canvas');
+  const tokenInp = document.getElementById('scanToken');
+  const scanForm = document.getElementById('scan-verify-form');
+  const camStatus = document.getElementById('cam-status');
+  if (camBtn && video && canvas && tokenInp && scanForm) {
+    let lastScan = 0;
+    camBtn.addEventListener('click', async () => {
+      if (!navigator.mediaDevices?.getUserMedia || typeof window.jsQR !== 'function') {
+        if (camStatus) camStatus.textContent = 'Camera or jsQR unavailable; use manual token entry.';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = stream; video.style.display = 'block'; await video.play();
+        if (camStatus) camStatus.textContent = 'Scanning...';
+        const ctx = canvas.getContext('2d');
+        const loop = () => {
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const code = window.jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+            if (code && Date.now() - lastScan > 2000) {
+              lastScan = Date.now();
+              tokenInp.value = code.data;
+              scanForm.submit();
+              return;
+            }
+          }
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      } catch {
+        if (camStatus) camStatus.textContent = 'Camera permission denied; use manual token entry.';
+      }
+    });
+  }
 })();
